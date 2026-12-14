@@ -1,0 +1,15 @@
+# AI assistance and accountability
+
+OpenAI Codex generated and ran the implementation, experiments, tests and documentation under the participant's direction. Separate Codex workstreams reviewed the split and release paths and implemented the API with tests. The Git author identifies the account responsible for the repository. An agent is not another student contributor. No teammate work or independent human review is inferred from automated checks.
+
+## Corrections with evidence
+
+| Issue in agent work | How it was found | What changed and how it was checked |
+|---|---|---|
+| My initial evaluation plan left the day-98 decision time ambiguous. That would allow validation to use outcomes unavailable when confirmation began. | A separate protocol review asked which midnight made a label eligible. | The committed protocol fixes each boundary in IST. SQL masks later labels and Python checks strict completion before each origin. [A test](tests/test_time.py) puts completions exactly at both boundaries. The [first three validations](evidence/baseline.json) exclude 90 pending labels. |
+| An earlier local exclusion pattern hid the configuration example along with private environment files. | A preparation check with git check-ignore traced the match to the local exclude file. | Added the explicit exception for .env.example, kept .env ignored, verified the example is tracked and checked the clean clone. See [.gitignore](.gitignore). |
+| I first used the legacy HTTP client in the preparation environment. | Starlette emitted a deprecation warning from its TestClient fallback. | Switched to the compatible pinned httpx2 stack. The [API tests](tests/test_api.py) run under Python warnings-as-errors in Compose. |
+| I started the first local API probe from a working tree that still had uncommitted service files. | Comparing /version with Git showed an older SHA that did not yet contain api.py. | The release launcher now requires committed service inputs and verifies the bundle. After committing, I recreated the service and checked /version and the live quote with [the smoke probe](smoke.py). A separate clone served its own SHA. |
+| I added repository evidence tests without mounting their evidence in the isolated test service. | The host check passed, then the Docker suite reported FileNotFoundError for evidence/score.json. The link scan also lacked the root documents. | Mounted only the tracked reports, documents, predictions and linked sources read-only in the test service. Added explicit document presence checks and reran the suite. Fit mounts remain unchanged. |
+
+The first three incidents were caught during preparation or protocol design. The last two occurred during integration. Model trials are recorded separately in [the evaluation](docs/evaluation.md). A rejected candidate is an experimental outcome, not an AI mistake.

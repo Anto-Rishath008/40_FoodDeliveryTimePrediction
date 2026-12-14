@@ -112,7 +112,17 @@ services:
     volumes:
       - ./api.py:/app/api.py:ro
       - ./synth:/app/synth:ro
-      - ./docs/protocol.md:/app/docs/protocol.md:ro
+      - ./docs:/app/docs:ro
+      - ./evidence:/app/evidence:ro
+      - ./predictions.csv:/app/predictions.csv:ro
+      - ./README.md:/app/README.md:ro
+      - ./AI_USAGE.md:/app/AI_USAGE.md:ro
+      - ./DATA.md:/app/DATA.md:ro
+      - ./.env.example:/app/.env.example:ro
+      - ./.gitignore:/app/.gitignore:ro
+      - ./run.py:/app/run.py:ro
+      - ./smoke.py:/app/smoke.py:ro
+      - ./example.json:/app/example.json:ro
       - ./protocol.json:/app/protocol.json:ro
       - ./seal.json:/app/seal.json:ro
       - ./requirements.txt:/app/requirements.txt:ro

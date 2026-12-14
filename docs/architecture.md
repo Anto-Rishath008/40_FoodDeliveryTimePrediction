@@ -1,0 +1,20 @@
+# Architecture and trust boundaries
+
+The host runner uses only Python's standard library, Git and Docker Compose. It checks that seal commit 9f4adf9 is an ancestor, hashes the protected sources and segregates a checkout-specific database and image. The runtime image contains Python and pinned dependencies. Code is mounted read-only per job. Raw files, credentials and model bytes stay out of the Docker build context and Git.
+
+| Job | Can read | Produces |
+|---|---|---|
+| Generation and independent audit | Frozen simulation, contract and seed | Separate development CSV, quote-only CSV, protected truth and fingerprints |
+| Warehouse | Development CSV and schema | Constrained PostgreSQL history, training CSV, benchmark plans |
+| Fit | Model code, contract and a read-only development export | Aggregate diagnostics and a local model bundle |
+| Replay | Development database and sealed quote snapshots | Temporary quote history and ordered feature rows |
+| Predict | Frozen bundle and replay features | Candidate CSV, comparator CSV and receipt outside Git |
+| Score | Committed predictions, comparators, replay features and protected truth | Aggregate evaluation |
+| Independent judge | Verified population and committed predictions | Recomputed median and model MAE with no refit |
+| API | Verified bundle and restricted PostgreSQL role | Stateless estimates and decision logs |
+
+The training job is non-root, has no service network, generator, DB credentials, Docker socket or parent workspace mount. Its startup check rejects unexpected files, writable inputs, other network interfaces and sensitive mounts. Selection receives no orders at or beyond the confirmation origin. The model uses calendar and quote-time observations only. Even the last pending labels are excluded from fitting. Outcome-free history can include earlier validation or test arrivals.
+
+The predictor checks the model digest before unpickling. The scorer verifies predictions and baseline digests, complete key alignment and positive finite minutes. The host runner checks frozen sources against [the freeze manifest](../evidence/freeze.json) and refuses dirty release inputs. The test pipeline never overwrites committed predictions.
+
+These controls separate ordinary workflows. An administrator with the seed and source can reconstruct the data or bypass the runner. Do not unpickle arbitrary artifacts or deploy this simulation as a public delivery service. Review [the protocol](protocol.md), [database details](database.md), [API](api.md) and [runbook](runbook.md).

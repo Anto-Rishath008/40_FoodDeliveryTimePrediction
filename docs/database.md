@@ -1,0 +1,40 @@
+# Data model and measured query plans
+
+PostgreSQL provides typed COPY, transactional migrations, timestamp RANGE windows and a real query planner on one local service. The same engine can answer point lookups and run the offline windows. Another store would add synchronization and expiry decisions without evidence of a latency bottleneck.
+
+## Immutable order snapshots
+
+[Schema](../warehouse/schema.sql) · [Load and checks](../warehouse/manage.py) · [Indexes](../warehouse/indexes.sql) · [Reader privileges](../warehouse/reader.sql)
+
+The primary key rejects duplicate orders. Timestamptz preserves the instant. Distance, rating, prep quote and recorded minutes use fixed precision. Domains, bounds and assignment coherence are enforced at load. Nullable snapshot values encode an observed absence. Missing prep never becomes zero. Outcomes are available to development training only after the implied completion. The API's database role can read only five columns and has no write grant.
+
+A wide row keeps the historical quote intact when a merchant's estimate or rider's rating later changes. Separate mutable profiles would require effective-time joins. Repeating a small number of category strings costs space but removes those joins. Merchant is a grouping key. No customer, rider identity, profile or route table is needed. The primary key provides integrity. No timing gain is claimed for it.
+
+## Offline and online parity
+
+The [window query](../warehouse/windows.sql) counts prior arrivals in 15 and 60 minutes, measures the preceding hour's mean observed prep and heavy-or-gridlock share, and counts prior merchant volume and averages its quotes over seven days. Missing readings are skipped by averages. Counts include arrivals even when the quote is missing. Empty history gives zero counts and null means. All frames include their left endpoint and end one microsecond before acceptance, excluding all peers at that instant. A row offset could expose a tied quote.
+
+[Zone](../warehouse/live_zone.sql) and [merchant](../warehouse/live_merchant.sql) lookups use bound times and identical half-open intervals in one repeatable-read snapshot. The [SQL regression fixture](../warehouse/checks.py) checks peers, a one-microsecond difference, late changes, left edges, cold start and equivalence to both live statements. Batch replay uses seven days of prior development context and test snapshots without outcomes. It filters to output keys after computing windows. The service queries the fixed development table only.
+
+## Before and after on 500,000 rows
+
+Run `python run.py verify` from a full clone or `python run.py bench` on an existing setup. [Measurement script](../warehouse/bench.py) and [complete plans](../evidence/plans.json) include parameters, node times, buffer counts and settings. PostgreSQL 17.12 picked its own plans after ANALYZE. The primary key stayed in place. We used the first order at or after 20:00 IST on April 26, zone 6 and merchant 656. Results matched exactly. After an initial result read we sorted seven EXPLAIN ANALYZE runs per case and retained each median plan.
+
+| Query | Before, ms | After, ms | Shared hits | Plan change |
+|---|---:|---:|---:|---|
+| One hour in a zone | 17.474 | 0.061 | 6,488 → 11 | Parallel sequential scan to bitmap scan on (zone, accepted_at) |
+| Seven days for a merchant | 15.895 | 0.033 | 6,488 → 34 | Parallel sequential scan to bitmap scan on (merchant_id, accepted_at) |
+
+The two B-trees took 0.379 seconds together to build on this machine and used about 30.1 MiB combined. Equality on the leading key narrows the timestamp range. Both indexes add maintenance on insert. These are warm single-parameter SQL execution times, excluding network, model inference and planning. They say little about full analytical scans, concurrent loads or cold storage.
+
+## Adapting the data layer
+
+The [additive migration](../warehouse/pressure.sql) gives dispatch a query for recent demand, coverage and missing prep. It returns the latest 15-minute and preceding 45-minute counts, reported traffic count, gridlock reports and missing prep count over the hour. Compare latest volume with prior volume divided by three. Divide gridlock reports by observed traffic, leaving the share unknown when coverage is zero. No new columns, backfill or index were needed. This is our proposed operational change. The exact cross-track change has not been confirmed.
+
+`python run.py monitor` checks the function as the reader and temporarily removes only the zone index within a rolled-back savepoint for the comparison. The [plans](../evidence/pressure.json) on the same 500,000 rows show a merchant-index scan at 7.385 ms without the zone index and a zone bitmap scan at 0.054 ms with it. Results were identical. Run these maintenance benchmarks away from active traffic because DDL takes locks.
+
+## Partition design
+
+Keep the serving table simple at this scale. For a longer history, range-partition by acceptance time on monthly IST boundaries. Precreate the next month, route late rows by their event time, and detach old months for archival after the training retention window. Date-limited validation can skip unrelated months. Rolling calculations must still include the preceding seven days across a boundary. Dropping the previous month prematurely would bias cold starts.
+
+A partitioned primary key must include the partitioning column. Use (accepted_at, order_id) plus an ingestion deduplication registry when global key uniqueness is required. Smaller local indexes can help time-bounded reads. Monthly maintenance, late arrivals, additional planning and queries across many months add cost. No physical speedup is assumed for the serving table.

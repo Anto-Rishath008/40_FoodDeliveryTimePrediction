@@ -150,7 +150,9 @@ def full(task):
             raise RuntimeError("Selection did not replicate")
         db("final")
         fit("confirm")
-    db("bench" if task in ("verify", "research") else "migrate")
+    testing = task in ("verify", "research")
+    db("bench" if testing else "migrate")
+    job("warehouse", "python", "warehouse/pressure.py", "bench" if testing else "install")
     db("final")
     fit("refit")
     frozen()
@@ -190,6 +192,8 @@ def main(task):
         fit(task)
     elif task in ("features", "check", "migrate", "bench"):
         db(task)
+    elif task == "monitor":
+        job("warehouse", "python", "warehouse/pressure.py", "bench")
     elif task == "tests":
         job("tests")
     elif task == "api":
