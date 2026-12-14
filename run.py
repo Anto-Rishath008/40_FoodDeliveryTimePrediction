@@ -166,7 +166,8 @@ def check_score(full_score=False):
 def serve():
     frozen()
     committed("api.py", "compose.yaml", "Dockerfile", ".dockerignore", "smoke.py", "example.json",
-              "warehouse/live_merchant.sql", "warehouse/live_zone.sql", "ui", "review/parity.py")
+              "warehouse/live_merchant.sql", "warehouse/live_zone.sql", "review/parity.py",
+              "ui/index.html", "ui/style.css", "ui/app.js", "ui/cases.json")
     compose("up", "-d", "--build", "--wait", "api")
     compose("exec", "-T", "api", "python", "/app/smoke.py")
 
