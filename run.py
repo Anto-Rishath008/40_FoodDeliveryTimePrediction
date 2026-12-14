@@ -84,6 +84,12 @@ def main(task):
         job("generate", "python", "synth/audit.py", "/output")
     elif task in ("inspect", "baseline", "compare"):
         fit(task)
+    elif task in ("confirm", "refit"):
+        if git("status", "--porcelain", "--", "estimator/choice.json") or not git(
+                "ls-files", "--error-unmatch", "estimator/choice.json"):
+            raise RuntimeError("Commit the selection before unlocking confirmation")
+        db("final")
+        fit(task)
     elif task in ("features", "check"):
         db(task)
     elif task == "stop":

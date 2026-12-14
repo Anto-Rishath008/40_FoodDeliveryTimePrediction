@@ -1,5 +1,5 @@
 -- One immutable quote snapshot per completed order. No realized field is
--- needed for a window. The generated completion instant gates delayed labels.
+-- needed for a window. The derived completion instant gates delayed labels.
 CREATE TABLE orders (
     order_id bigint PRIMARY KEY CHECK (order_id > 0),
     accepted_at timestamptz NOT NULL CHECK (isfinite(accepted_at)),

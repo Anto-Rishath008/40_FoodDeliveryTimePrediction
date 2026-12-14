@@ -93,10 +93,16 @@ def main(stage):
     isolate()
     frame = pd.read_csv(DATA)
     frame["accepted_at"] = pd.to_datetime(frame.accepted_at, utc=True)
-    if (frame.accepted_at.max() >= START + pd.Timedelta(days=CFG["confirmation_origin"])
+    horizon = CFG["dev_days" if stage in ("confirm", "refit") else "confirmation_origin"]
+    if (frame.accepted_at.max() >= START + pd.Timedelta(days=horizon)
+            or frame.accepted_at.min() < START
             or not frame.order_id.is_unique or not frame.accepted_at.is_monotonic_increasing):
         raise ValueError("Unexpected population")
-    if stage == "compare":
+    if stage in ("confirm", "refit"):
+        from refit import confirm, final
+        action = confirm if stage == "confirm" else final
+        result = action(frame, folds, CFG, regression)
+    elif stage == "compare":
         from trees import compare
         result = compare(frame, folds, CFG)
     else:

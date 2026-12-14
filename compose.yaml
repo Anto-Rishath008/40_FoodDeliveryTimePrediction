@@ -43,6 +43,8 @@ services:
     command: python warehouse/manage.py
   fit:
     <<: *job
+    environment:
+      PYTHONHASHSEED: "0"
     network_mode: none
     volumes:
       - ./estimator:/app/estimator:ro

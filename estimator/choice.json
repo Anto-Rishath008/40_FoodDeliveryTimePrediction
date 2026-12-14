@@ -1,0 +1,205 @@
+{
+  "runs": {
+    "lightgbm": {
+      "family": "lightgbm",
+      "params": {
+        "steps": 160,
+        "leaves": 31,
+        "minimum": 80,
+        "rate": 0.085
+      },
+      "features": "all",
+      "mae": 7.465205168098738,
+      "by_fold": [
+        7.494740892221505,
+        7.452660657159453,
+        7.447368062107756
+      ],
+      "seconds": 6.16
+    },
+    "hist": {
+      "family": "hist",
+      "params": {
+        "steps": 160,
+        "leaves": 31,
+        "minimum": 80,
+        "rate": 0.085
+      },
+      "features": "all",
+      "mae": 7.464502327826485,
+      "by_fold": [
+        7.494951797380992,
+        7.447668836834577,
+        7.450052041477594
+      ],
+      "seconds": 10.71
+    },
+    "tuned_0": {
+      "family": "hist",
+      "params": {
+        "steps": 300,
+        "leaves": 15,
+        "minimum": 120,
+        "rate": 0.075
+      },
+      "features": "all",
+      "mae": 7.460846185726753,
+      "by_fold": [
+        7.491378265252357,
+        7.444682396214736,
+        7.445634400789748
+      ],
+      "seconds": 15.2
+    },
+    "tuned_1": {
+      "family": "hist",
+      "params": {
+        "steps": 260,
+        "leaves": 31,
+        "minimum": 140,
+        "rate": 0.065
+      },
+      "features": "all",
+      "mae": 7.457276561439518,
+      "by_fold": [
+        7.486605037205133,
+        7.441284918108434,
+        7.4431339863559405
+      ],
+      "seconds": 16.22
+    },
+    "tuned_2": {
+      "family": "hist",
+      "params": {
+        "steps": 195,
+        "leaves": 55,
+        "minimum": 100,
+        "rate": 0.075
+      },
+      "features": "all",
+      "mae": 7.463224886070495,
+      "by_fold": [
+        7.493778980326655,
+        7.447638609739063,
+        7.447407262831913
+      ],
+      "seconds": 14.96
+    },
+    "raw": {
+      "family": "hist",
+      "params": {
+        "steps": 160,
+        "leaves": 31,
+        "minimum": 80,
+        "rate": 0.085
+      },
+      "features": "raw",
+      "mae": 7.6917671586333105,
+      "by_fold": [
+        7.737940253164766,
+        7.6648296124527855,
+        7.671280140256133
+      ],
+      "seconds": 9.8
+    },
+    "calendar": {
+      "family": "hist",
+      "params": {
+        "steps": 160,
+        "leaves": 31,
+        "minimum": 80,
+        "rate": 0.085
+      },
+      "features": "calendar",
+      "mae": 7.690065638149039,
+      "by_fold": [
+        7.733542438551228,
+        7.6628582718695215,
+        7.6726356498433805
+      ],
+      "seconds": 10.14
+    },
+    "zone": {
+      "family": "hist",
+      "params": {
+        "steps": 160,
+        "leaves": 31,
+        "minimum": 80,
+        "rate": 0.085
+      },
+      "features": "zone",
+      "mae": 7.498600622060831,
+      "by_fold": [
+        7.528434248421075,
+        7.481684628390125,
+        7.484869649122462
+      ],
+      "seconds": 11.71
+    }
+  },
+  "selected": "hist",
+  "counts": [
+    {
+      "train": 248480,
+      "pending_train": 24,
+      "validation": 64771,
+      "pending_validation": 36
+    },
+    {
+      "train": 313275,
+      "pending_train": 36,
+      "validation": 63324,
+      "pending_validation": 37
+    },
+    {
+      "train": 376635,
+      "pending_train": 37,
+      "validation": 62717,
+      "pending_validation": 17
+    }
+  ],
+  "fit_seed": 740,
+  "columns": [
+    "distance_km",
+    "prep_minutes",
+    "rating",
+    "active_orders",
+    "weather_dry",
+    "weather_rain",
+    "weather_storm",
+    "traffic_light",
+    "traffic_steady",
+    "traffic_heavy",
+    "traffic_gridlock",
+    "vehicle_cycle",
+    "vehicle_motorbike",
+    "vehicle_car",
+    "zone_0",
+    "zone_1",
+    "zone_2",
+    "zone_3",
+    "zone_4",
+    "zone_5",
+    "zone_6",
+    "zone_7",
+    "zone_8",
+    "zone_9",
+    "zone_10",
+    "zone_11",
+    "hour",
+    "weekday",
+    "weekend",
+    "peak",
+    "arrivals_15",
+    "arrivals_60",
+    "recent_prep",
+    "busy_share",
+    "usual_prep",
+    "merchant_volume"
+  ],
+  "rows": 439406,
+  "input_sha256": "2ec90fccfe43fc03e79e377ff3f93c2459e018b79c5e2333e3463ea94129f3f9",
+  "elapsed_s": 97.575,
+  "peak_mib": 1045,
+  "isolation": "nonroot, loopback only, read-only dev input, no DB credentials or test mount"
+}
