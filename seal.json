@@ -1,0 +1,39 @@
+{
+  "seed": 20261215,
+  "source": {
+    "synth/generate.py": "8fe78e6a69a503dec7e9f0d0e7e588960b33127d719ebf8a6fc14b729d80ef13",
+    "synth/split.py": "146324ab76bb9a61971ad9b6d85459378e7d0ef8f8e4078811aa7023608c00a5",
+    "protocol.json": "dae714b2c86966ac36358d5dee753aa76098afbd5108066d23bc736a8235c879",
+    "docs/protocol.md": "5328b14057cb1fbaf6375239af0997ee8826b7c3d9d89a0473309731417fc7ef",
+    "requirements.txt": "e4403cf4f0c7db5a961fdf0c6ca09e07000a536e980a18350c95ae1efa965025"
+  },
+  "cutoff": "2025-04-28T00:00:00+05:30",
+  "files": {
+    "dev": {
+      "count": 500000,
+      "sha256": "6050f4979a09c1ce94e6239642380cc718be877d0cf7b3fd0167ee29269e37b8",
+      "first": "2025-01-05T18:50:27+00:00",
+      "last": "2025-04-27T18:29:42+00:00"
+    },
+    "quotes": {
+      "count": 136000,
+      "sha256": "b24362f861f1bc60070a9398f8c8a2d2d0581dfb19bc9731a16f7e858d8f63e1",
+      "first": "2025-04-27T18:48:45+00:00",
+      "last": "2025-05-25T18:29:51+00:00"
+    },
+    "protected": {
+      "count": 136000,
+      "sha256": "a17ac381a7f2930b42020ed2ae6c4302f078a7daebbef9076c18d00679e23e8a"
+    }
+  },
+  "slices": {
+    "ordinary": {
+      "count": 87966,
+      "keys": "9bbeb872da2c6bb4e1c712857bcbf40fab75a28c50854cbfbd016c9228177f23"
+    },
+    "festival": {
+      "count": 48034,
+      "keys": "601635daca1ecc99dcef3ead0eebb2e72711ac2757d68f17762406bbafcb51c6"
+    }
+  }
+}

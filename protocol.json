@@ -1,0 +1,16 @@
+{
+  "seed": 20261215,
+  "day_zero_ist": "2025-01-06",
+  "dev_orders": 500000,
+  "test_orders": 136000,
+  "dev_days": 112,
+  "end_day": 140,
+  "festival_half_open_days": [126, 133],
+  "origins": [56, 70, 84],
+  "validation_days": 14,
+  "confirmation_origin": 98,
+  "fit_seed": 740,
+  "bootstrap_seed": 27182,
+  "metric": "order-weighted MAE in minutes",
+  "submission_columns": ["order_id", "predicted_delivery_minutes"]
+}
