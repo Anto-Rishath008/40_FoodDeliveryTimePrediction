@@ -18,3 +18,5 @@ jobs:
           "$RUNNER_TEMP/lint/bin/ruff" check .
       - name: Check provenance, splits, features, results and HTTP contracts
         run: python3 run.py test
+      - name: Regenerate and score the committed CSV against the frozen independent report
+        run: python3 run.py judge

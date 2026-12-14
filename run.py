@@ -11,6 +11,15 @@ ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
 WORK = ROOT / ".work"
 SEAL_COMMIT = "9f4adf9e17477179abf846eaeb55bbe0174cc6e3"
+REFERENCE = "7d1085604ca02bcfa475c73d7d92720773ac4cd1"
+MILESTONES = (
+    (SEAL_COMMIT, ("seal.json",)),
+    ("d48944a584b3555e7bee2ca8c374323d252e8b92", ("estimator/choice.json",)),
+    ("02b43b0fd5d00b890d3ade84505ff8ae28e827a1", ("evidence/freeze.json", "evidence/refit.json")),
+    ("3c247ce18e1819a19fa51d14145581a5607fb59d", ("predictions.csv", "evidence/receipt.json")),
+    ("f53bccfc5d74e67fd204061b7219544bcea50058", ("evidence/score.json", "evidence/judge.json")),
+    (REFERENCE, ("evidence", "evaluation", "estimator", "synth", "docs/protocol.md", "docs/selection.md")),
+)
 PROJECT = "eta" + hashlib.sha256(str(ROOT).encode()).hexdigest()[:10]
 IMAGE = f"{PROJECT}:local"
 os.environ["ETA_IMAGE"] = IMAGE
@@ -93,6 +102,31 @@ def frozen(require_bundle=True):
         raise RuntimeError("Refit mismatch. Use the pinned image and verify the development export")
 
 
+def audit():
+    """Compare committed evidence to historical Git objects, including the manifest itself."""
+    guard()
+    for i, (commit, paths) in enumerate(MILESTONES):
+        successor = MILESTONES[i + 1][0] if i + 1 < len(MILESTONES) else "HEAD"
+        git("merge-base", "--is-ancestor", commit, successor)
+        if git("diff", "--name-only", commit, "HEAD", "--", *paths) or git("status", "--porcelain", "--", *paths):
+            raise RuntimeError(f"Evidence changed since {commit[:7]} in {paths}")
+    frozen(require_bundle=False)
+    receipt = json.loads(Path("evidence/receipt.json").read_text())
+    refit = json.loads(Path("evidence/refit.json").read_text())
+    if (digest("predictions.csv") != receipt["predictions.csv"] or receipt["bundle"] != refit["sha256"]
+            or refit["choice_sha256"] != digest("estimator/choice.json")):
+        raise RuntimeError("Broken prediction or model receipt")
+    print("Verified ancestry, selection, freeze, predictions and reports through", REFERENCE[:7])
+    print("Model", receipt["bundle"], "CSV", receipt["predictions.csv"])
+
+
+def compare_report(name):
+    path = WORK / "results" / name
+    if digest(path) != digest(Path("evidence") / name):
+        raise RuntimeError(f"{name} differs from the original evaluation")
+    print("Exact evaluation match", name, digest(path))
+
+
 def replay():
     frozen()
     job("replay")
@@ -110,15 +144,17 @@ def score():
             or digest("evidence/receipt.json") != digest(WORK / "predicted/receipt.json")):
         raise RuntimeError("Predictions differ from the committed receipt")
     job("score")
-    check_score()
+    check_score(full_score=True)
 
 
-def check_score():
+def check_score(full_score=False):
     frozen(require_bundle=False)
     committed("evidence/receipt.json", "predictions.csv")
     job("judge")
+    compare_report("judge.json")
     scored = WORK / "results/score.json"
-    if scored.exists():
+    if full_score:
+        compare_report("score.json")
         metrics = json.loads(scored.read_text())
         check = json.loads((WORK / "results/judge.json").read_text())
         for section, values in check.items():
@@ -218,4 +254,8 @@ def main(task):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "start")
+    command = sys.argv[1] if len(sys.argv) > 1 else "start"
+    if command != "stop":
+        audit()
+    if command != "audit":
+        main(command)
