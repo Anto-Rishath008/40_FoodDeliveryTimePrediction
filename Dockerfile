@@ -7,7 +7,7 @@ WORKDIR /app
 USER 10001
 
 FROM runtime AS service
-COPY api.py example.json smoke.py ./
+COPY api.py example.json smoke.py protocol.json ./
 COPY warehouse/live_*.sql ./warehouse/
 COPY evidence/refit.json ./evidence/
 COPY estimator/*.py ./estimator/

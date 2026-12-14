@@ -61,6 +61,8 @@ services:
       - ./warehouse:/app/warehouse:ro
       - ./protocol.json:/app/protocol.json:ro
       - ./seal.json:/app/seal.json:ro
+      - ./evidence/receipt.json:/app/evidence/receipt.json:ro
+      - ./review/batch.json:/app/review/batch.json:ro
       - ./.work/population/quotes:/quotes:ro
       - ./.work/features:/features
     command: python warehouse/replay.py
@@ -114,6 +116,7 @@ services:
       - ./api.py:/app/api.py:ro
       - ./synth:/app/synth:ro
       - ./docs:/app/docs:ro
+      - ./review:/app/review:ro
       - ./evidence:/app/evidence:ro
       - ./predictions.csv:/app/predictions.csv:ro
       - ./README.md:/app/README.md:ro

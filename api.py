@@ -1,6 +1,6 @@
-"""Read-only delivery quotes over the historical development snapshot."""
+"""Read-only quotes over an atomically refreshed, outcome-free arrival history."""
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import logging
@@ -28,7 +28,11 @@ LOG = logging.getLogger("uvicorn.error")
 BUNDLE = Path("/models/bundle.pkl")
 RECEIPT = ROOT / "evidence/refit.json"
 LOOKUPS = [(ROOT / f"warehouse/live_{key}.sql").read_text() for key in ("zone", "merchant")]
-CUTOFF = datetime(2025, 4, 27, 18, 30, tzinfo=timezone.utc)
+IST = timezone(timedelta(hours=5, minutes=30))
+CFG = json.loads((ROOT / "protocol.json").read_text())
+START = datetime.fromisoformat(CFG["day_zero_ist"]).replace(tzinfo=IST)
+CUTOFF = START + timedelta(days=CFG["dev_days"])
+REPLAY_END = START + timedelta(days=CFG["end_day"])
 
 
 class Quote(BaseModel):
@@ -64,10 +68,21 @@ class Quote(BaseModel):
         return self
 
 
+class History(BaseModel):
+    complete_before: AwareDatetime
+    arrivals_15: int
+    arrivals_60: int
+    recent_prep: float | None
+    busy_share: float | None
+    usual_prep: float | None
+    merchant_volume: int
+
+
 class Estimate(BaseModel):
     predicted_delivery_minutes: float = Field(gt=0)
     model_version: str
     warnings: list[str]
+    history: History
 
 
 def load_model():
@@ -93,7 +108,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Delivery time in minutes", lifespan=lifespan,
-              description="Read-only quote service. History ends on 2025-04-28 at 00:00 IST.")
+              description="Synthetic replay. Check /health for the current arrival watermark.")
 
 
 @app.exception_handler(RequestValidationError)
@@ -111,17 +126,22 @@ def history(quote):
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
             conn.execute("SET LOCAL TIME ZONE 'UTC'")
             conn.execute("SET LOCAL statement_timeout = '3s'")
+            conn.execute("SET LOCAL search_path TO pg_catalog, serving, pg_temp")
+            conn.execute("LOCK TABLE serving.clock IN ACCESS SHARE MODE")
+            clock = conn.execute("SELECT complete_before FROM serving.clock").fetchone()
+            if not clock or clock["complete_before"] < REPLAY_END:
+                raise RuntimeError("History not published")
             if quote is None:
                 row = conn.execute("SELECT zone, merchant_id, accepted_at, prep_minutes, traffic "
                                    "FROM orders LIMIT 1").fetchone()
                 if row is None:
                     raise RuntimeError("Empty history")
-                return row
+                return clock
             params = {"at": quote.accepted_at, "zone": quote.zone, "merchant_id": quote.merchant_id}
             values = {}
             for query in LOOKUPS:
                 values.update(conn.execute(query, params).fetchone())
-            return values
+            return {**clock, **values}
     except (psycopg.Error, RuntimeError) as exc:
         LOG.error("history unavailable reason=%s", type(exc).__name__)
         raise HTTPException(503, "History unavailable. Check database readiness and permissions.") from None
@@ -139,14 +159,13 @@ def version():
 def health():
     """Check model readiness and read access to nonempty history."""
     version()
-    history(None)
-    return {"status": "ok", "history_cutoff": CUTOFF}
+    return {"status": "ok", "history_cutoff": history(None)["complete_before"], "model_cutoff": CUTOFF}
 
 
 @app.post("/predict", responses={503: {"description": "Model, inference or database unavailable"}})
 def predict(quote: Quote) -> Estimate:
     """Minutes from acceptance to handoff. Historical replay uses in-sample model weights.
-    Quotes after the snapshot cutoff have incomplete history. No requests are persisted.
+    Quotes after the arrival watermark have incomplete history. No requests are persisted.
     """
     start = perf_counter()
     version()
@@ -154,10 +173,18 @@ def predict(quote: Quote) -> Estimate:
     fields = quote.model_dump()
     missing = sum(value is None for value in fields.values())
     warnings = []
-    if quote.accepted_at > CUTOFF:
+    if quote.accepted_at > prior["complete_before"]:
         warnings.append("stale_history")
     elif quote.accepted_at < CUTOFF:
         warnings.append("historical_replay")
+        if quote.accepted_at < START + timedelta(days=7):
+            warnings.append("incomplete_lookback")
+    elif quote.accepted_at >= REPLAY_END:
+        warnings.append("outside_evaluation")
+    day = (quote.accepted_at - START).days
+    begin, end = CFG["festival_half_open_days"]
+    if begin <= day < end:
+        warnings.append("festival_shift")
     if missing:
         warnings.append("missing_snapshots")
     if not prior["arrivals_60"]:
@@ -165,11 +192,12 @@ def predict(quote: Quote) -> Estimate:
     if not prior["merchant_volume"]:
         warnings.append("cold_merchant")
     try:
-        frame = pd.DataFrame([{**fields, **prior}])
+        frame = pd.DataFrame([{**fields, **{k: v for k, v in prior.items() if k != "complete_before"}}])
         minutes = float(selected(app.state.bundle, frame)[0])
     except Exception as exc:
         LOG.error("inference unavailable reason=%s", type(exc).__name__)
         raise HTTPException(503, "Inference unavailable. Check model and feature compatibility.") from None
     LOG.info("quote model=%s minutes=%.2f missing=%d warnings=%s elapsed_ms=%.2f",
              app.state.version, minutes, missing, warnings, 1000 * (perf_counter() - start))
-    return Estimate(predicted_delivery_minutes=minutes, model_version=app.state.version, warnings=warnings)
+    return Estimate(predicted_delivery_minutes=minutes, model_version=app.state.version, warnings=warnings,
+                    history=History(**prior))

@@ -25,6 +25,7 @@ class Reader:
         self.calls = []
         self.zone = ZONE.copy()
         self.merchant = MERCHANT.copy()
+        self.clock = {"complete_before": api.REPLAY_END}
 
     def __enter__(self):
         return self
@@ -35,6 +36,8 @@ class Reader:
     def execute(self, sql, params=None):
         self.calls.append((sql, params))
         self.row = self.merchant if sql == api.LOOKUPS[1] else self.zone
+        if "SELECT complete_before" in sql:
+            self.row = self.clock
         return self
 
     def fetchone(self):
@@ -69,9 +72,11 @@ def test_live_parity_and_logging(service, caplog):
     with caplog.at_level(logging.INFO, logger="uvicorn.error"):
         response = client.post("/predict", json=FULL)
     assert response.status_code == 200
-    assert response.json() == dict(predicted_delivery_minutes=35.4, model_version=VERSION, warnings=[])
+    assert response.json() == dict(predicted_delivery_minutes=35.4, model_version=VERSION, warnings=[],
+                                   history=dict(**ZONE, **MERCHANT, complete_before=api.REPLAY_END.isoformat()))
     assert "minutes=35.40" in caplog.text and "merchant_id" not in caplog.text
     assert "REPEATABLE READ, READ ONLY" in reader.calls[0][0]
+    assert any("search_path TO pg_catalog, serving, pg_temp" in query for query, _ in reader.calls)
     assert [sql for sql, _ in reader.calls[-2:]] == api.LOOKUPS
     for _, params in reader.calls[-2:]:
         assert params == dict(at=api.CUTOFF, zone=2, merchant_id=225)
@@ -90,6 +95,23 @@ def test_cold_start_and_stale_data(service):
     assert tree.frame.usual_prep.isna().all() and tree.frame.rating.isna().all()
     replay = client.post("/predict", json=dict(FULL, accepted_at="2025-01-07T00:00:00Z"))
     assert "historical_replay" in replay.json()["warnings"]
+
+
+@pytest.mark.parametrize("at,expected", [
+    ("2025-05-11T18:29:59Z", []), ("2025-05-11T18:30:00Z", ["festival_shift"]),
+    ("2025-05-18T18:30:00Z", []), ("2025-05-25T18:30:00Z", ["outside_evaluation"]),
+    ("2025-05-25T18:30:00.000001Z", ["stale_history"]),
+    ("2025-01-06T00:00:00Z", ["historical_replay", "incomplete_lookback"]),
+])
+def test_status_boundaries(service, at, expected):
+    client, _, _ = service
+    assert client.post("/predict", json=dict(FULL, accepted_at=at)).json()["warnings"] == expected
+
+
+def test_incomplete_publication(service):
+    client, reader, _ = service
+    reader.clock = {"complete_before": api.CUTOFF}
+    assert client.get("/health").status_code == client.post("/predict", json=FULL).status_code == 503
 
 
 @pytest.mark.parametrize("bad", [

@@ -171,6 +171,20 @@ def serve():
     compose("exec", "-T", "api", "python", "/app/smoke.py")
 
 
+def check_http():
+    from review.parity import compare
+    port = published_port()
+    checked, matched = compare(f"http://127.0.0.1:{port}", os.environ["COMMIT_SHA"])
+    if checked != 112 or matched != checked:
+        raise RuntimeError("Serving estimates differ from predictions")
+
+
+def published_port():
+    binding = subprocess.check_output(
+        ["docker", "compose", "-p", PROJECT, "port", "api", "8000"], text=True)
+    return int(binding.strip().rsplit(":", 1)[1])
+
+
 def full(task):
     # A clean checkout needs only Python, Git and Docker Compose on the host.
     main("build")
@@ -202,7 +216,10 @@ def full(task):
         if testing:
             main("partitions")
     if task != "evaluate":
+        job("replay", "python", "warehouse/serve_history.py", "verify" if testing else "install")
         serve()
+        if testing:
+            check_http()
 
 
 def main(task):
@@ -220,6 +237,7 @@ def main(task):
         subprocess.run(["docker", "build", "--target", "runtime", "-t", IMAGE, "."], check=True)
     elif task == "load":
         compose("up", "-d", "--wait", "db")
+        job("warehouse", "python", "warehouse/serve_history.py", "reset")
         db("load")
     elif task == "generate":
         job("generate")
@@ -243,6 +261,17 @@ def main(task):
         job("tests")
     elif task == "api":
         serve()
+    elif task == "ingest":
+        if len(sys.argv) != 3:
+            raise SystemExit("Use python run.py ingest path/to/batch.json")
+        with open(sys.argv[2], "rb") as source:
+            payload = source.read(4_000_001)
+        if len(payload) > 4_000_000:
+            raise SystemExit("Batch larger than 4 MB")
+        subprocess.run(["docker", "compose", "-p", PROJECT, "run", "--rm", "--no-deps", "-T",
+                        "warehouse", "python", "warehouse/ingest.py"], input=payload, check=True)
+    elif task == "parity":
+        check_http()
     elif task == "predict":
         replay()
     elif task == "score":

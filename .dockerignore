@@ -4,6 +4,7 @@
 !api.py
 !smoke.py
 !example.json
+!protocol.json
 !estimator/
 estimator/*
 !estimator/*.py
