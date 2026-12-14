@@ -1,0 +1,12 @@
+{
+  "accepted_at": "2025-04-28T00:00:00+05:30",
+  "zone": 2,
+  "merchant_id": 225,
+  "distance_km": 5.1,
+  "prep_minutes": 14,
+  "weather": "dry",
+  "traffic": "heavy",
+  "rating": 4.6,
+  "vehicle": "motorbike",
+  "active_orders": 1
+}

@@ -1,0 +1,21 @@
+{
+  "docs/protocol.md": "5328b14057cb1fbaf6375239af0997ee8826b7c3d9d89a0473309731417fc7ef",
+  "docs/selection.md": "b4056731a5240f2d806664b1cf23347f21755c65920d0ecbbc8e6a4b3cd47329",
+  "estimator/choice.json": "0c4cdcb4d78a3275f7c21c6eec96162b20dfcd4bdffcd8025b5dea8fbbb15378",
+  "estimator/features.py": "f2060d48e867fc6e1365d86ccf39c264014b7296a1612aafff0084dd08e112c9",
+  "estimator/refit.py": "e8dbea7703c7bd00e654cbff667485c02c10c2d93b084b45bfa3f876ebc5be63",
+  "estimator/train.py": "bead2978cdbdefc82242425277f083bedff7fbb5cbc5a53cdc3419af8b77d20d",
+  "estimator/trees.py": "44127d3a429f11a13cca5caa58f3db1547451a7d68c72288e72b9ec8fa9e1e22",
+  "evaluation/contract.py": "6895216481d0f0b2e0edb8a026e76e84e974bfaddffb44dec3ae1ecb1c2d8831",
+  "evaluation/judge.py": "daba943ad4bf15dfcdf5ab1af0d6a277f4ce275c8bdfbbd91d81893c0be8029b",
+  "evaluation/predict.py": "de632fcadeaaf813c0cc7595c576adc0d3c2f89f4d150ad781cc9706479792bb",
+  "evaluation/score.py": "ac516ce620834c78c19911c7263f9967908cc8031cf2cde47506296d337c35a8",
+  "evidence/refit.json": "0b0547ce6bf01de5c3296d7555a8850b4c9fd70d5a49d020c6790e9b61e59d1b",
+  "protocol.json": "dae714b2c86966ac36358d5dee753aa76098afbd5108066d23bc736a8235c879",
+  "requirements.txt": "e4403cf4f0c7db5a961fdf0c6ca09e07000a536e980a18350c95ae1efa965025",
+  "seal.json": "bbbd6c5c2f48d5cbc15ca116f21405f7bbd5743f371575923f515d43650af937",
+  "warehouse/manage.py": "1c35c6360eb84b39cfc96aa6b17987c27bd86b27e3fdb0bd304c702c5a8a671b",
+  "warehouse/replay.py": "c0b02e77a5a45f7d057d317726e097af2d5ca85f75c7e42073da6e37c60e4925",
+  "warehouse/schema.sql": "e732e8abba009265507ec6a0eacdab84f5b33c22a5c1682c6d0c67e43242db03",
+  "warehouse/windows.sql": "97eeab469cdb95a39707cdcb2e2447d6ba6ab497d9bcf9a26185434877f0279c"
+}

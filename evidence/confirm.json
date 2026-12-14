@@ -1,0 +1,36 @@
+{
+  "counts": {
+    "train": 439389,
+    "pending_train": 17,
+    "validation": 60570,
+    "pending_validation": 24
+  },
+  "mae": {
+    "median": 13.031259039128281,
+    "mean": 13.279427077988936,
+    "ridge": 7.745990834342831,
+    "selected": 7.341135832709473
+  },
+  "signed": -0.7825921570448443,
+  "p90": 15.339188391703226,
+  "under_10": 0.14279346210995542,
+  "permutation_mae_increase": {
+    "distance_km": 4.865150829920956,
+    "prep_minutes": 2.195287838053498,
+    "traffic": 0.05645956729485402,
+    "vehicle": 0.6152952470754993,
+    "weather": 0.11334379272421646,
+    "active_orders": 1.3220347697759633,
+    "rating": 0.05739373471666287,
+    "zone": 0.11400452570778352,
+    "calendar": 0.0018613574357608798,
+    "zone_history": 1.3914865648210446,
+    "merchant_history": 0.08904967185312085
+  },
+  "sample": 20000,
+  "rows": 500000,
+  "input_sha256": "e9cb96495b826d7b373bc8d0ce65caa0c4c897982ae7a4f611c9f3b5833e302f",
+  "elapsed_s": 15.781,
+  "peak_mib": 859,
+  "isolation": "nonroot, loopback only, read-only dev input, no DB credentials or test mount"
+}

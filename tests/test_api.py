@@ -1,0 +1,132 @@
+"""HTTP tests use deterministic doubles and exercise the real feature path."""
+import hashlib
+import json
+import logging
+
+from fastapi.testclient import TestClient
+import numpy as np
+import pandas as pd
+import pytest
+
+import api
+from features import matrix
+
+SHA = "a" * 40
+VERSION = "b" * 64
+MINIMAL = dict(accepted_at="2025-04-28T00:00:00+05:30", zone=2, merchant_id=225, distance_km=5.1)
+FULL = dict(MINIMAL, prep_minutes=14, weather="dry", traffic="heavy",
+            rating=4.6, vehicle="motorbike", active_orders=1)
+ZONE = dict(arrivals_15=2, arrivals_60=3, recent_prep=15., busy_share=.5)
+MERCHANT = dict(usual_prep=13., merchant_volume=9)
+
+
+class Reader:
+    def __init__(self):
+        self.calls = []
+        self.zone = ZONE.copy()
+        self.merchant = MERCHANT.copy()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    def execute(self, sql, params=None):
+        self.calls.append((sql, params))
+        self.row = self.merchant if sql == api.LOOKUPS[1] else self.zone
+        return self
+
+    def fetchone(self):
+        return self.row
+
+
+class Tree:
+    def predict(self, frame):
+        self.frame = frame
+        return np.array([35.4])
+
+
+@pytest.fixture
+def service(monkeypatch):
+    reader = Reader()
+    tree = Tree()
+    columns = matrix(pd.DataFrame([{**FULL, **ZONE, **MERCHANT}])).columns.tolist()
+    bundle = dict(tree=tree, features="all", columns=columns)
+    monkeypatch.setenv("COMMIT_SHA", SHA)
+    monkeypatch.setattr(api, "load_model", lambda: (bundle, VERSION))
+    monkeypatch.setattr(api.psycopg, "connect", lambda **kwargs: reader)
+    with TestClient(api.app) as client:
+        yield client, reader, tree
+
+
+def test_live_parity_and_logging(service, caplog):
+    client, reader, tree = service
+    assert client.get("/health").json()["status"] == "ok"
+    assert client.get("/version").json() == dict(commit_sha=SHA, model_version=VERSION)
+    assert "/predict" in client.get("/openapi.json").json()["paths"]
+    reader.calls.clear()
+    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+        response = client.post("/predict", json=FULL)
+    assert response.status_code == 200
+    assert response.json() == dict(predicted_delivery_minutes=35.4, model_version=VERSION, warnings=[])
+    assert "minutes=35.40" in caplog.text and "merchant_id" not in caplog.text
+    assert "REPEATABLE READ, READ ONLY" in reader.calls[0][0]
+    assert [sql for sql, _ in reader.calls[-2:]] == api.LOOKUPS
+    for _, params in reader.calls[-2:]:
+        assert params == dict(at=api.CUTOFF, zone=2, merchant_id=225)
+    expected = matrix(pd.DataFrame([{**FULL, **ZONE, **MERCHANT, "accepted_at": api.CUTOFF}]))
+    pd.testing.assert_frame_equal(tree.frame, expected)
+    assert response.json() == client.post("/predict", json=FULL).json()
+
+
+def test_cold_start_and_stale_data(service):
+    client, reader, tree = service
+    reader.zone.update(arrivals_15=0, arrivals_60=0, recent_prep=None, busy_share=None)
+    reader.merchant.update(usual_prep=None, merchant_volume=0)
+    response = client.post("/predict", json=dict(MINIMAL, accepted_at="2025-06-01T01:00:00Z"))
+    assert response.status_code == 200
+    assert response.json()["warnings"] == ["stale_history", "missing_snapshots", "cold_zone", "cold_merchant"]
+    assert tree.frame.usual_prep.isna().all() and tree.frame.rating.isna().all()
+    replay = client.post("/predict", json=dict(FULL, accepted_at="2025-01-07T00:00:00Z"))
+    assert "historical_replay" in replay.json()["warnings"]
+
+
+@pytest.mark.parametrize("bad", [
+    {"zone": 12}, {"zone": False}, {"merchant_id": "7; DROP TABLE orders"},
+    {"distance_km": 0}, {"distance_km": -1}, {"distance_km": 1.001}, {"prep_minutes": 241},
+    {"weather": "fog"}, {"accepted_at": "2025-01-07T00:00:00"}, {"accepted_at": 123456789},
+    {"vehicle": "car"}, {"rating": 4.6}, {"delivery_minutes": 50},
+])
+def test_validation_precedes_db(service, bad):
+    client, reader, _ = service
+    response = client.post("/predict", json={**MINIMAL, **bad})
+    assert response.status_code == 422 and response.json()["detail"]
+    assert not reader.calls
+
+
+def test_dependency_failure_is_sanitized(service, monkeypatch):
+    client, _, _ = service
+
+    def unavailable(**kwargs):
+        raise api.psycopg.OperationalError("do not echo this")
+
+    monkeypatch.setattr(api.psycopg, "connect", unavailable)
+    for response in (client.get("/health"), client.post("/predict", json=FULL)):
+        assert response.status_code == 503 and "do not echo" not in response.text
+
+
+def test_model_fails_closed(tmp_path, monkeypatch):
+    payload = tmp_path / "bundle.pkl"
+    receipt = tmp_path / "refit.json"
+    receipt.write_text(json.dumps({"sha256": hashlib.sha256(b"original").hexdigest()}))
+    payload.write_bytes(b"tampered")
+    monkeypatch.setenv("COMMIT_SHA", SHA)
+    monkeypatch.setattr(api, "BUNDLE", payload)
+    monkeypatch.setattr(api, "RECEIPT", receipt)
+    with pytest.raises(ValueError, match="digest"):
+        api.load_model()
+    with TestClient(api.app) as client:
+        assert client.get("/version").status_code == 503
+        assert client.get("/health").status_code == 503
+        assert client.post("/predict", json=FULL).status_code == 503

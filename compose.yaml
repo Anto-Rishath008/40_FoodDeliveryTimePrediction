@@ -53,5 +53,100 @@ services:
       - ./.work/models:/models
     command: python estimator/train.py
 
+  replay:
+    <<: *job
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./warehouse:/app/warehouse:ro
+      - ./seal.json:/app/seal.json:ro
+      - ./.work/population/quotes:/quotes:ro
+      - ./.work/features:/features
+    command: python warehouse/replay.py
+
+  predict:
+    <<: *job
+    network_mode: none
+    volumes:
+      - ./evaluation:/app/evaluation:ro
+      - ./estimator:/app/estimator:ro
+      - ./protocol.json:/app/protocol.json:ro
+      - ./seal.json:/app/seal.json:ro
+      - ./evidence/refit.json:/app/evidence/refit.json:ro
+      - ./.work/features:/features:ro
+      - ./.work/models:/models:ro
+      - ./.work/predicted:/output
+    command: python evaluation/predict.py
+
+  judge:
+    <<: *job
+    network_mode: none
+    volumes:
+      - ./evaluation:/app/evaluation:ro
+      - ./protocol.json:/app/protocol.json:ro
+      - ./seal.json:/app/seal.json:ro
+      - ./predictions.csv:/app/predictions.csv:ro
+      - ./evidence/receipt.json:/app/evidence/receipt.json:ro
+      - ./.work/population:/population:ro
+      - ./.work/results:/results
+    command: python evaluation/judge.py
+
+  score:
+    <<: *job
+    network_mode: none
+    volumes:
+      - ./evaluation:/app/evaluation:ro
+      - ./protocol.json:/app/protocol.json:ro
+      - ./seal.json:/app/seal.json:ro
+      - ./predictions.csv:/app/predictions.csv:ro
+      - ./evidence/receipt.json:/app/evidence/receipt.json:ro
+      - ./.work/population/protected:/protected:ro
+      - ./.work/features:/features:ro
+      - ./.work/predicted:/predicted:ro
+      - ./.work/results:/results
+    command: python evaluation/score.py
+
+  tests:
+    <<: *job
+    network_mode: none
+    volumes:
+      - ./api.py:/app/api.py:ro
+      - ./synth:/app/synth:ro
+      - ./docs/protocol.md:/app/docs/protocol.md:ro
+      - ./protocol.json:/app/protocol.json:ro
+      - ./seal.json:/app/seal.json:ro
+      - ./requirements.txt:/app/requirements.txt:ro
+      - ./tests:/app/tests:ro
+      - ./warehouse:/app/warehouse:ro
+      - ./evaluation:/app/evaluation:ro
+      - ./estimator:/app/estimator:ro
+    command: python -W error -m pytest -q -p no:cacheprovider
+
+  api:
+    <<: *job
+    ports: ["127.0.0.1:${ETA_PORT:-8040}:8000"]
+    environment:
+      COMMIT_SHA: ${COMMIT_SHA}
+      PGHOST: db
+      PGUSER: eta_reader
+      PGDATABASE: eta
+      PGPASSWORD: ${READER_PASSWORD}
+      OMP_NUM_THREADS: "1"
+    volumes:
+      - ./api.py:/app/api.py:ro
+      - ./example.json:/app/example.json:ro
+      - ./smoke.py:/app/smoke.py:ro
+      - ./warehouse/live_merchant.sql:/app/warehouse/live_merchant.sql:ro
+      - ./warehouse/live_zone.sql:/app/warehouse/live_zone.sql:ro
+      - ./estimator:/app/estimator:ro
+      - ./evidence/refit.json:/app/evidence/refit.json:ro
+      - ./.work/models/bundle.pkl:/models/bundle.pkl:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 5s
+      timeout: 6s
+      retries: 8
+    command: uvicorn api:app --host 0.0.0.0 --port 8000 --no-access-log
+
 volumes:
   pgdata: {}

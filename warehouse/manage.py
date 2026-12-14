@@ -104,6 +104,16 @@ if __name__ == "__main__":
             from checks import check
             check(conn)
             export(conn, task)
+        elif task in ("migrate", "bench"):
+            if task == "bench":
+                from bench import benchmark
+                benchmark(conn)
+            else:
+                conn.execute(read("indexes.sql"))
+            conn.execute("SELECT set_config('eta.reader_password', %s, true)", (os.environ["READER_PASSWORD"],))
+            conn.execute(read("reader.sql"))
+            if conn.execute("SELECT has_column_privilege('eta_reader','orders','delivery_minutes','SELECT')").fetchone()[0]:
+                raise RuntimeError("Reader has target access")
         elif task == "check":
             from checks import check
             check(conn)

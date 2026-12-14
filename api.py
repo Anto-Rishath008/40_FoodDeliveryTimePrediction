@@ -1,0 +1,175 @@
+"""Read-only delivery quotes over the historical development snapshot."""
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
+import pickle
+import re
+import sys
+from time import perf_counter
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+import pandas as pd
+import psycopg
+from psycopg.rows import dict_row
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "estimator"))
+from refit import selected  # noqa: E402
+
+LOG = logging.getLogger("uvicorn.error")
+BUNDLE = Path("/models/bundle.pkl")
+RECEIPT = ROOT / "evidence/refit.json"
+LOOKUPS = [(ROOT / f"warehouse/live_{key}.sql").read_text() for key in ("zone", "merchant")]
+CUTOFF = datetime(2025, 4, 27, 18, 30, tzinfo=timezone.utc)
+
+
+class Quote(BaseModel):
+    """Snapshot at acceptance. Use null for unobserved conditions or rider data."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    accepted_at: AwareDatetime = Field(description="ISO 8601 timestamp with explicit UTC offset")
+    zone: int = Field(strict=True, ge=0, le=11)
+    merchant_id: int = Field(strict=True, ge=0, le=2147483647)
+    distance_km: float = Field(strict=True, gt=0, le=100, multiple_of=.01)
+    prep_minutes: float | None = Field(default=None, strict=True, gt=0, le=240, multiple_of=.01)
+    weather: Literal["dry", "rain", "storm"] | None = None
+    traffic: Literal["light", "steady", "heavy", "gridlock"] | None = None
+    rating: float | None = Field(default=None, strict=True, ge=1, le=5, multiple_of=.01)
+    active_orders: int | None = Field(default=None, strict=True, ge=0, le=10)
+    vehicle: Literal["cycle", "motorbike", "car"] | None = None
+
+    @field_validator("accepted_at", mode="before")
+    @classmethod
+    def timestamp(cls, value):
+        if not isinstance(value, str) or "T" not in value:
+            raise ValueError("Use an ISO timestamp with T and an explicit UTC offset")
+        return value
+
+    @model_validator(mode="after")
+    def coherent_snapshot(self):
+        if (self.vehicle is None) != (self.active_orders is None):
+            raise ValueError("Provide both vehicle and active_orders or neither")
+        if self.vehicle is None and self.rating is not None:
+            raise ValueError("A rating requires a rider assignment")
+        if not 1678 <= self.accepted_at.year <= 2261:
+            raise ValueError("Quote is outside the supported timestamp range")
+        return self
+
+
+class Estimate(BaseModel):
+    predicted_delivery_minutes: float = Field(gt=0)
+    model_version: str
+    warnings: list[str]
+
+
+def load_model():
+    """Trust only the bundle whose exact bytes match the packaged refit receipt."""
+    version = json.loads(RECEIPT.read_text())["sha256"]
+    payload = BUNDLE.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != version:
+        raise ValueError("Unexpected bundle digest")
+    return pickle.loads(payload), version
+
+
+@asynccontextmanager
+async def lifespan(app):
+    app.state.sha = os.environ.get("COMMIT_SHA", "")
+    app.state.bundle = app.state.version = None
+    try:
+        if not re.fullmatch("[0-9a-f]{40}", app.state.sha):
+            raise ValueError("Missing commit SHA")
+        app.state.bundle, app.state.version = load_model()
+    except Exception as exc:
+        LOG.error("startup unavailable reason=%s", type(exc).__name__)
+    yield
+
+
+app = FastAPI(title="Delivery time in minutes", lifespan=lifespan,
+              description="Read-only quote service. History ends on 2025-04-28 at 00:00 IST.")
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, exc):
+    # Avoid echoing submitted fields and non-serializable numbers in error responses.
+    LOG.info("request rejected status=422")
+    return JSONResponse(status_code=422, content={
+        "detail": [{"loc": err["loc"], "msg": err["msg"]} for err in exc.errors()]
+    })
+
+
+def history(quote):
+    try:
+        with psycopg.connect(connect_timeout=3, row_factory=dict_row) as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            conn.execute("SET LOCAL TIME ZONE 'UTC'")
+            conn.execute("SET LOCAL statement_timeout = '3s'")
+            if quote is None:
+                row = conn.execute("SELECT zone, merchant_id, accepted_at, prep_minutes, traffic "
+                                   "FROM orders LIMIT 1").fetchone()
+                if row is None:
+                    raise RuntimeError("Empty history")
+                return row
+            params = {"at": quote.accepted_at, "zone": quote.zone, "merchant_id": quote.merchant_id}
+            values = {}
+            for query in LOOKUPS:
+                values.update(conn.execute(query, params).fetchone())
+            return values
+    except (psycopg.Error, RuntimeError) as exc:
+        LOG.error("history unavailable reason=%s", type(exc).__name__)
+        raise HTTPException(503, "History unavailable. Check database readiness and permissions.") from None
+
+
+@app.get("/version", responses={503: {"description": "Model or commit unavailable"}})
+def version():
+    """Identify this checkout and verified model bundle."""
+    if app.state.bundle is None:
+        raise HTTPException(503, "Model unavailable. Check commit SHA and refit digest.")
+    return {"commit_sha": app.state.sha, "model_version": app.state.version}
+
+
+@app.get("/health", responses={503: {"description": "Model or database unavailable"}})
+def health():
+    """Check model readiness and read access to nonempty history."""
+    version()
+    history(None)
+    return {"status": "ok", "history_cutoff": CUTOFF}
+
+
+@app.post("/predict", responses={503: {"description": "Model, inference or database unavailable"}})
+def predict(quote: Quote) -> Estimate:
+    """Minutes from acceptance to handoff. Historical replay uses in-sample model weights.
+    Quotes after the snapshot cutoff have incomplete history. No requests are persisted.
+    """
+    start = perf_counter()
+    version()
+    prior = history(quote)
+    fields = quote.model_dump()
+    missing = sum(value is None for value in fields.values())
+    warnings = []
+    if quote.accepted_at > CUTOFF:
+        warnings.append("stale_history")
+    elif quote.accepted_at < CUTOFF:
+        warnings.append("historical_replay")
+    if missing:
+        warnings.append("missing_snapshots")
+    if not prior["arrivals_60"]:
+        warnings.append("cold_zone")
+    if not prior["merchant_volume"]:
+        warnings.append("cold_merchant")
+    try:
+        frame = pd.DataFrame([{**fields, **prior}])
+        minutes = float(selected(app.state.bundle, frame)[0])
+    except Exception as exc:
+        LOG.error("inference unavailable reason=%s", type(exc).__name__)
+        raise HTTPException(503, "Inference unavailable. Check model and feature compatibility.") from None
+    LOG.info("quote model=%s minutes=%.2f missing=%d warnings=%s elapsed_ms=%.2f",
+             app.state.version, minutes, missing, warnings, 1000 * (perf_counter() - start))
+    return Estimate(predicted_delivery_minutes=minutes, model_version=app.state.version, warnings=warnings)

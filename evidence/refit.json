@@ -1,0 +1,15 @@
+{
+  "counts": {
+    "train": 499976,
+    "pending_train": 24,
+    "validation": 0,
+    "pending_validation": 0
+  },
+  "sha256": "1a2d165f8f839edd660d2cfe938ea87aa0dc50853da1866d0b7e197973d6fad8",
+  "choice_sha256": "0c4cdcb4d78a3275f7c21c6eec96162b20dfcd4bdffcd8025b5dea8fbbb15378",
+  "rows": 500000,
+  "input_sha256": "e9cb96495b826d7b373bc8d0ce65caa0c4c897982ae7a4f611c9f3b5833e302f",
+  "elapsed_s": 11.812,
+  "peak_mib": 923,
+  "isolation": "nonroot, loopback only, read-only dev input, no DB credentials or test mount"
+}
