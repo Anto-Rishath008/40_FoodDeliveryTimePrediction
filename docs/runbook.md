@@ -7,6 +7,7 @@ Use a full Git clone on a host with Python 3.10+, Git, Docker Engine with Linux 
 | `python run.py` | Build, run automated tests, regenerate and audit, recreate this checkout's order table, migrate, verify SQL parity, refit the fixed model, check digest, start API and run real HTTP probes |
 | `python run.py test` | Build and run fast split, feature, fold, scorer and API tests without starting a database |
 | `python run.py judge` | Regenerate the population and independently check the committed CSV against the eligible training median. No DB or refit |
+| `python run.py evaluate` | Rebuild and compare the full scores without restarting the API. This stops the local API and replaces the checkout database table |
 | `python run.py verify` | Full reproduction with database benchmarks, frozen refit, test replay, both scorers and live service probes |
 | `python run.py research` | Also reproduce development inspection, baselines, feature comparison, fixed search and confirmation. Does not change the selected configuration |
 | `python run.py api` | Restart the verified service after a commit when the DB and bundle already exist |

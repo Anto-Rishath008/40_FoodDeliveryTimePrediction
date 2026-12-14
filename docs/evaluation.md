@@ -14,7 +14,7 @@
 | Pooled selection | | | 190,812 | 90 | 13.243 | 13.417 | 7.858 | 7.465 |
 | 98, confirmation only | 439,389 | 17 | 60,570 | 24 | 13.031 | 13.279 | 7.746 | 7.341 |
 
-All error figures are MAE in minutes, the sum of absolute errors divided by eligible orders. The training median minimizes constant MAE. The mean exposes sensitivity to the skewed tail. [Ridge](../estimator/train.py) uses all required observations. Each fold learns medians, missing indicators, scaling and one-hot categories only from its training rows. Group keys and realized outcomes never enter the model. Tree inputs use fixed categorical domains, native missing numerics and no random early stopping. Absolute loss targets the conditional median and accommodates noisy long trips.
+All error figures are MAE in minutes, the sum of absolute errors divided by eligible orders. The training median minimizes constant MAE. The mean exposes sensitivity to the skewed tail. [Ridge](../estimator/train.py) uses all required observations. Each fold learns medians, missing indicators, scaling and one-hot categories only from its training rows. Zone enters as a category. Merchant and order IDs and realized outcomes never enter as direct predictors. Tree inputs use fixed categorical domains, native missing numerics and no random early stopping. Absolute loss targets the conditional median and accommodates noisy long trips.
 
 ## Which changes mattered?
 
@@ -54,4 +54,4 @@ The model beat both the median and ridge on 28 of 28 dates. Resampling whole pai
 | At least 8 km | 16,257 | 70.60 | 11.07 | −3.06 | 24.04% |
 | Lunch or dinner peak | 91,385 | 56.31 | 9.50 | −2.60 | 20.30% |
 
-Zone MAE ranged from 7.51 in zone 7 to 10.48 in zone 4. There were only 48 cold merchants by the seven-day definition. Do not infer strong generalization to launches. Missing quotes and high load concentrate harder deliveries. They are signals for triage, not causal effects. The [full report](../evidence/score.json) includes daily results, every zone, adverse weather and missingness. [Operations](operations.md) translates the findings into proposed experiments.
+Zone MAE ranged from 7.51 in zone 7 to 10.48 in zone 4. Only 48 orders had no previous arrival from the same merchant in the seven-day window. Do not infer strong generalization to launches. Missing quotes and high load concentrate harder deliveries. They are signals for triage, not causal effects. The [full report](../evidence/score.json) includes daily results, every zone, adverse weather and missingness. [Operations](operations.md) translates the findings into proposed experiments.

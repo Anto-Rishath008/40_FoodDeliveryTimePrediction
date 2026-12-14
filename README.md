@@ -32,7 +32,7 @@ Results go into ignored .work directories. The committed prediction file stays u
 
 ## Why this model?
 
-At order acceptance, estimate minutes to the recipient using only contemporaneous readings and earlier arrivals. Recent zone demand approximates queue pressure. A merchant's previous quotes provide context when prep is missing. The model never sees the generator's latent state, future orders, identifiers as predictors or prior test outcomes.
+At order acceptance, estimate minutes to the recipient using only contemporaneous readings and earlier arrivals. Recent zone demand approximates queue pressure. A merchant's previous quotes provide context when prep is missing. Zone is an explicit categorical predictor. Merchant ID groups past quotes and order ID aligns results. Neither ID enters directly. The model never sees the generator's latent state, future orders or prior test outcomes.
 
 | Development cohort | Median | Ridge | LightGBM L1 | Selected histogram boosting L1 |
 |---|---:|---:|---:|---:|
