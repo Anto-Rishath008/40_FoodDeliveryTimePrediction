@@ -96,7 +96,11 @@ def main(stage):
     if (frame.accepted_at.max() >= START + pd.Timedelta(days=CFG["confirmation_origin"])
             or not frame.order_id.is_unique or not frame.accepted_at.is_monotonic_increasing):
         raise ValueError("Unexpected population")
-    result = {"inspect": inspect, "baseline": baseline}[stage](frame)
+    if stage == "compare":
+        from trees import compare
+        result = compare(frame, folds, CFG)
+    else:
+        result = {"inspect": inspect, "baseline": baseline}[stage](frame)
     with DATA.open("rb") as stream:
         result.update(rows=len(frame), input_sha256=hashlib.file_digest(stream, "sha256").hexdigest(),
                       elapsed_s=round(time.monotonic() - start, 3),

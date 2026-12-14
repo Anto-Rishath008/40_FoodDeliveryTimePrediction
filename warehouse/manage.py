@@ -69,6 +69,22 @@ def export(conn, stage):
     """
     end = conn.execute("SELECT %s::timestamptz - %s * interval '1 day'",
                        (SEAL["cutoff"], CFG["dev_days"] - days)).fetchone()[0]
+    if stage != "baseline":
+        conn.execute("""
+            CREATE TEMP VIEW snapshots AS
+            SELECT order_id, accepted_at, zone, merchant_id, distance_km, prep_minutes,
+                   weather, traffic, rating, active_orders, vehicle
+            FROM orders
+        """)
+        windows = read("windows.sql").replace("FROM snapshots AS s",
+                                              "FROM (SELECT * FROM snapshots WHERE accepted_at < %(end)s) AS s")
+        query = f"""
+            SELECT features.*,
+                   CASE WHEN o.accepted_at + o.delivery_minutes * interval '1 minute' < %(end)s
+                        THEN o.delivery_minutes END AS delivery_minutes
+            FROM ({windows}) features JOIN orders o USING (order_id)
+            ORDER BY features.accepted_at, features.order_id
+        """
     TRAIN.mkdir(exist_ok=True)
     with conn.cursor().copy(f"COPY ({query}) TO STDOUT WITH (FORMAT csv, HEADER)", {"end": end}) as source:
         with (TRAIN / "orders.csv").open("wb") as dest:
@@ -84,5 +100,12 @@ if __name__ == "__main__":
         if task == "load":
             load(conn)
             export(conn, "baseline")
+        elif task in ("features", "final"):
+            from checks import check
+            check(conn)
+            export(conn, task)
+        elif task == "check":
+            from checks import check
+            check(conn)
         else:
             raise ValueError(task)

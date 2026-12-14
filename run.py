@@ -82,8 +82,10 @@ def main(task):
     elif task == "generate":
         job("generate")
         job("generate", "python", "synth/audit.py", "/output")
-    elif task in ("inspect", "baseline"):
+    elif task in ("inspect", "baseline", "compare"):
         fit(task)
+    elif task in ("features", "check"):
+        db(task)
     elif task == "stop":
         compose("down")
     else:
