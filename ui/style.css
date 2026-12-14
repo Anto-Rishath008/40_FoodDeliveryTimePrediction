@@ -46,6 +46,7 @@ footer.wrap { padding:20px 0 26px; border-top:1px solid var(--line); margin-top:
 #results>.card { margin-bottom:18px }
 #plot { width:100%; display:block; margin:12px 0; font-size:13px; cursor:crosshair }
 .key,.legend { font-size:14px; font-weight:550 }
+#day { font-size:14px; margin-top:12px }
 .key { color:#74400d; background:#fff0d0; padding:3px 8px }
 #readout { display:flex; flex-wrap:wrap; gap:12px }
 .scroll { overflow:auto }
@@ -56,6 +57,16 @@ tr>*:nth-child(5) { color:var(--sea); font-weight:700 }
 thead { font-size:14px; color:var(--mute) }
 @media(max-width:720px) {
   .grid { grid-template-columns:minmax(0,1fr); gap:14px }
+  #quote .column { display:contents }
+  #quote .dark { grid-row:1 }
+  #notice { grid-row:2 }
+  #quote form { grid-row:3 }
+  .minutes b { font-size:42px }
+  thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  tbody, tr { display:block }
+  td { display:flex; justify-content:space-between; font-size:14px; padding:5px 0 }
+  td:first-child { margin-top:10px; font-weight:700; font-size:16px }
+  td:not(:first-child)::before { content:attr(data-label); color:var(--mute) }
   .card { padding:18px }
   nav a,#cases button { padding:8px; font-size:13px }
   #cases { gap:5px }

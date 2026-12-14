@@ -42,6 +42,19 @@ def test_consistency():
     assert evidence("refit")["sha256"] == evidence("receipt")["bundle"]
 
 
+def test_published_risk_counts():
+    scores = evidence("score")
+    assert [round(scores[g]["n"] * scores[g]["under_by_over_10"])
+            for g in ("ordinary", "festival", "overall")] == [12295, 11837, 24132]
+    worst = max(scores["daily"], key=lambda d: scores["daily"][d]["mae"])
+    assert worst == "2025-05-18"
+    assert round(100 * scores["daily"][worst]["under_by_over_10"], 2) == 36.45
+    plans = json.loads((ROOT / "review/serving.json").read_text())
+    assert plans["rows"] == 636000
+    assert plans["lookup_parity"]["serving"] == {"rows": 136000, "mismatches": 0}
+    assert plans["lookup_parity"]["public"]["mismatches"] == 135973
+
+
 if __name__ == "__main__":
     test_documents()
     test_consistency()

@@ -165,6 +165,10 @@ function draw(days, festival) {
     cursor.setAttribute("x1", x(i));
     cursor.setAttribute("x2", x(i));
     el("readout").replaceChildren();
+    const day = days[dates[i]];
+    el("day").textContent = day.n.toLocaleString("en-US") + " orders · " +
+      (100 * day.under_by_over_10).toFixed(2) + "% over 10 min late · " +
+      day.signed.toFixed(2) + " min mean bias";
     for (const [key, label, color] of series) {
       const span = document.createElement("span");
       span.style.color = color;
@@ -177,7 +181,7 @@ function draw(days, festival) {
     const pt = new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
     inspect(Math.max(0, Math.min(27, Math.round((pt.x - 42) / 27))));
   };
-  inspect(festival[0]);
+  inspect(dates.reduce((worst,d,i) => days[d].mae > days[dates[worst]].mae ? i : worst, 0));
 }
 
 async function start() {
@@ -188,7 +192,11 @@ async function start() {
   for (const [name, label] of [["ordinary","Ordinary"],["festival","Festival"],["overall","All"]]) {
     const s = score[name], row = el("scores").insertRow();
     for (const item of [label,s.n.toLocaleString("en-US"),s.median.toFixed(3),s.ridge.toFixed(3),
-      s.mae.toFixed(3),s.signed.toFixed(2),pct(s.under_by_over_10)]) row.insertCell().textContent = item;
+      s.mae.toFixed(3),s.signed.toFixed(2),pct(s.under_by_over_10)]) {
+      const cell = row.insertCell();
+      cell.textContent = item;
+      cell.dataset.label = document.querySelectorAll("thead th")[cell.cellIndex].textContent;
+    }
   }
   draw(score.daily, report.festival);
   const o = score.ordinary, f = score.festival, p = report.drivers;

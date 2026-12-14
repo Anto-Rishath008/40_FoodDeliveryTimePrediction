@@ -81,6 +81,21 @@ def fit(stage):
     if digest(WORK / "population/manifest.json") != digest("seal.json"):
         raise RuntimeError("Wrong population")
     job("fit", "python", "estimator/train.py", stage)
+    original = Path("estimator/choice.json" if stage == "compare" else f"evidence/{stage}.json")
+    rerun = WORK / "models" / f"{stage}.json"
+    if reproducible_fields(original) != reproducible_fields(rerun):
+        raise RuntimeError(f"Development evidence drift in {stage}")
+    print("Matched development evidence", stage)
+
+
+def reproducible_fields(path):
+    """Only wall times and peak memory may vary across reference reruns."""
+    result = json.loads(path.read_text())
+    result.pop("elapsed_s", None)
+    result.pop("peak_mib", None)
+    for experiment in result.get("runs", {}).values():
+        experiment.pop("seconds", None)
+    return result
 
 
 def committed(*names):
@@ -200,9 +215,6 @@ def full(task):
         fit("baseline")
         db("features")
         fit("compare")
-        rerun = json.loads((WORK / "models/compare.json").read_text())
-        if rerun["selected"] != json.loads(Path("estimator/choice.json").read_text())["selected"]:
-            raise RuntimeError("Selection did not replicate")
         db("final")
         fit("confirm")
     testing = task in ("verify", "research")
