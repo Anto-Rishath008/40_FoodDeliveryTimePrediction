@@ -1,0 +1,55 @@
+x-job: &job
+  image: ${ETA_IMAGE}
+  user: "10001"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?use run.py}
+      POSTGRES_DB: eta
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d eta"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+  generate:
+    <<: *job
+    network_mode: none
+    volumes:
+      - ./synth:/app/synth:ro
+      - ./docs/protocol.md:/app/docs/protocol.md:ro
+      - ./protocol.json:/app/protocol.json:ro
+      - ./seal.json:/app/seal.json:ro
+      - ./requirements.txt:/app/requirements.txt:ro
+      - ./.work/population:/output
+    command: python synth/split.py /output
+  warehouse:
+    <<: *job
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      READER_PASSWORD: ${READER_PASSWORD}
+    volumes:
+      - ./warehouse:/app/warehouse:ro
+      - ./seal.json:/app/seal.json:ro
+      - ./protocol.json:/app/protocol.json:ro
+      - ./.work/population/dev:/devdata:ro
+      - ./.work/export:/export
+    command: python warehouse/manage.py
+  fit:
+    <<: *job
+    network_mode: none
+    volumes:
+      - ./estimator:/app/estimator:ro
+      - ./protocol.json:/app/protocol.json:ro
+      - ./.work/export/train:/input:ro
+      - ./.work/models:/models
+    command: python estimator/train.py
+
+volumes:
+  pgdata: {}

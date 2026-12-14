@@ -1,0 +1,50 @@
+{
+  "folds": [
+    {
+      "origin": 56,
+      "train": 248480,
+      "pending_train": 24,
+      "validation": 64771,
+      "pending_validation": 36,
+      "mae": {
+        "median": 13.351429960939308,
+        "mean": 13.511699628679303,
+        "ridge": 7.8877764863537205
+      }
+    },
+    {
+      "origin": 70,
+      "train": 313275,
+      "pending_train": 36,
+      "validation": 63324,
+      "pending_validation": 37,
+      "mae": {
+        "median": 13.221113006127219,
+        "mean": 13.384756562096289,
+        "ridge": 7.834322543231036
+      }
+    },
+    {
+      "origin": 84,
+      "train": 376635,
+      "pending_train": 37,
+      "validation": 62717,
+      "pending_validation": 17,
+      "mae": {
+        "median": 13.15343383771545,
+        "mean": 13.351767628494454,
+        "ridge": 7.851247819555972
+      }
+    }
+  ],
+  "pooled": {
+    "median": 13.243103892836928,
+    "mean": 13.417004336958154,
+    "ridge": 7.8580305275573386
+  },
+  "rows": 439406,
+  "input_sha256": "12a0c2bd9b8ad65f06dce701d55bcd89161427a5f85bc0079c0e8532639b68a4",
+  "elapsed_s": 6.172,
+  "peak_mib": 613,
+  "isolation": "nonroot, loopback only, read-only dev input, no DB credentials or test mount"
+}

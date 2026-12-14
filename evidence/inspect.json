@@ -1,0 +1,70 @@
+{
+  "missing": {
+    "order_id": 0,
+    "accepted_at": 0,
+    "zone": 0,
+    "merchant_id": 0,
+    "distance_km": 0,
+    "prep_minutes": 20125,
+    "weather": 8002,
+    "traffic": 16752,
+    "rating": 50186,
+    "active_orders": 40149,
+    "vehicle": 40149,
+    "delivery_minutes": 17
+  },
+  "percentiles": {
+    "distance_km": {
+      "0.01": 1.23,
+      "0.5": 4.35,
+      "0.95": 9.99,
+      "0.99": 13.46
+    },
+    "prep_minutes": {
+      "0.01": 4.9,
+      "0.5": 18.1,
+      "0.95": 28.2,
+      "0.99": 31.7
+    },
+    "rating": {
+      "0.01": 3.68,
+      "0.5": 4.45,
+      "0.95": 4.99,
+      "0.99": 5.0
+    },
+    "active_orders": {
+      "0.01": 0.0,
+      "0.5": 1.0,
+      "0.95": 3.0,
+      "0.99": 4.0
+    },
+    "delivery_minutes": {
+      "0.01": 18.35,
+      "0.5": 45.2,
+      "0.95": 80.32,
+      "0.99": 102.8
+    }
+  },
+  "conditional_sd_minutes": 15.549055547589022,
+  "over_60": 0.2088400028221007,
+  "recurring_merchants": 438338,
+  "tied_times": 21065,
+  "missing_prep_by_load": {
+    "0.0": 0.03888189189470507,
+    "1.0": 0.04701859542009071,
+    "2.0": 0.05329911752760034,
+    "3.0": 0.060746447347873614,
+    "4.0": 0.06914057778315001
+  },
+  "traffic": {
+    "heavy": 152584,
+    "steady": 116742,
+    "gridlock": 106210,
+    "light": 47118
+  },
+  "rows": 439406,
+  "input_sha256": "12a0c2bd9b8ad65f06dce701d55bcd89161427a5f85bc0079c0e8532639b68a4",
+  "elapsed_s": 1.133,
+  "peak_mib": 328,
+  "isolation": "nonroot, loopback only, read-only dev input, no DB credentials or test mount"
+}
