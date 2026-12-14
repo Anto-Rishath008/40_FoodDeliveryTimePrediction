@@ -14,7 +14,8 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 import pandas as pd
 import psycopg
 from psycopg.rows import dict_row
@@ -109,6 +110,25 @@ async def lifespan(app):
 
 app = FastAPI(title="Delivery time in minutes", lifespan=lifespan,
               description="Synthetic replay. Check /health for the current arrival watermark.")
+app.mount("/ui", StaticFiles(directory=ROOT / "ui"), name="ui")
+
+
+@app.get("/", include_in_schema=False)
+def reviewer():
+    return FileResponse(ROOT / "ui/index.html", headers={
+        "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
+        "Cache-Control": "no-store",
+    })
+
+
+@app.get("/evaluation")
+def evaluation():
+    """Published aggregate evidence for display. No per-order outcomes."""
+    score = json.loads((ROOT / "evidence/score.json").read_text())
+    confirm = json.loads((ROOT / "evidence/confirm.json").read_text())
+    return {"score": {key: score[key] for key in ("ordinary", "festival", "overall", "daily")},
+            "drivers": confirm["permutation_mae_increase"],
+            "festival": [day - CFG["dev_days"] for day in CFG["festival_half_open_days"]]}
 
 
 @app.exception_handler(RequestValidationError)

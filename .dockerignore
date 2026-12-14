@@ -14,3 +14,11 @@ warehouse/*
 !evidence/
 evidence/*
 !evidence/refit.json
+!evidence/score.json
+!evidence/confirm.json
+!ui/
+ui/*
+!ui/index.html
+!ui/style.css
+!ui/cases.json
+!ui/app.js

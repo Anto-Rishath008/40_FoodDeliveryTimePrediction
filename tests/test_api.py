@@ -114,6 +114,19 @@ def test_incomplete_publication(service):
     assert client.get("/health").status_code == client.post("/predict", json=FULL).status_code == 503
 
 
+def test_review_page_uses_aggregate_evidence(service):
+    client, _, _ = service
+    assert "/ui/app.js" in client.get("/").text
+    for asset in ("app.js", "style.css"):
+        assert client.get("/ui/" + asset).status_code == 200
+    report = client.get("/evaluation").json()
+    assert report["festival"] == [14, 21]
+    assert len(report["score"]["daily"]) == 28
+    assert report["score"]["overall"]["n"] == 136000
+    for case in client.get("/ui/cases.json").json():
+        assert client.post("/predict", json=case["quote"]).status_code == 200
+
+
 @pytest.mark.parametrize("bad", [
     {"zone": 12}, {"zone": False}, {"merchant_id": "7; DROP TABLE orders"},
     {"distance_km": 0}, {"distance_km": -1}, {"distance_km": 1.001}, {"prep_minutes": 241},

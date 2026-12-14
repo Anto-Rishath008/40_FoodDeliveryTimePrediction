@@ -1,0 +1,50 @@
+[
+  {
+    "label": "Lunch rush",
+    "order_id": 10286877,
+    "quote": {
+      "accepted_at": "2025-04-28T07:30:06Z",
+      "zone": 0,
+      "merchant_id": 25,
+      "distance_km": 4.56,
+      "prep_minutes": 26.1,
+      "weather": "rain",
+      "traffic": "heavy",
+      "rating": 4.49,
+      "active_orders": 2,
+      "vehicle": "motorbike"
+    }
+  },
+  {
+    "label": "Festival evening",
+    "order_id": 10230356,
+    "quote": {
+      "accepted_at": "2025-05-12T14:30:05Z",
+      "zone": 10,
+      "merchant_id": 1063,
+      "distance_km": 4.06,
+      "prep_minutes": 23.7,
+      "weather": "dry",
+      "traffic": "gridlock",
+      "rating": 5.0,
+      "active_orders": 2,
+      "vehicle": "motorbike"
+    }
+  },
+  {
+    "label": "Missing prep",
+    "order_id": 10486754,
+    "quote": {
+      "accepted_at": "2025-05-18T15:00:12Z",
+      "zone": 7,
+      "merchant_id": 790,
+      "distance_km": 3.5,
+      "prep_minutes": null,
+      "weather": "dry",
+      "traffic": "gridlock",
+      "rating": 4.08,
+      "active_orders": 0,
+      "vehicle": "motorbike"
+    }
+  }
+]

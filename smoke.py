@@ -16,6 +16,13 @@ def request(path, data=None):
 
 
 if __name__ == "__main__":
+    with urlopen(BASE + "/", timeout=10) as page:
+        assert b"/ui/app.js" in page.read()
+    assert request("/evaluation")["score"]["overall"]["n"] == 136000
+    for case in request("/ui/cases.json"):
+        prediction = request("/predict", case["quote"])
+        assert "stale_history" not in prediction["warnings"]
+        assert "complete_before" in prediction["history"]
     assert request("/health")["status"] == "ok"
     assert "/predict" in request("/openapi.json")["paths"]
     version = request("/version")

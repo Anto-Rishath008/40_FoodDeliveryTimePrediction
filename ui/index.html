@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Delivery time · Team 40</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/ui/style.css">
+  <script src="/ui/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <strong>Team 40 <span> / Track B</span></strong>
+    <nav aria-label="Review">
+      <a href="#quote">Estimate</a><a href="#results">Evaluation</a><a href="/docs">API ↗</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>Enable JavaScript to request estimates or use the JSON API.</noscript>
+  <p id="error" role="alert" hidden></p>
+  <section id="quote">
+    <h1>Delivery time</h1>
+    <p>Replay a synthetic order or edit its details to see how the estimate changes.</p>
+    <div id="cases" class="bar" aria-label="Examples"></div>
+    <div class="grid">
+      <form id="form" class="card">
+        <div class="bar"><h2>Order details</h2><button id="reset" type="button">Reset</button></div>
+        <div class="fields">
+          <label class="wide">Accepted at · IST<input name="accepted_at" type="datetime-local" step="1" required></label>
+          <label>Zone<input name="zone" type="number" min="0" max="11" required></label>
+          <label>Merchant ID<input name="merchant_id" type="number" min="0" max="2147483647" required></label>
+          <label>Distance · km<input name="distance_km" type="number" min=".01" max="100" step=".01" required></label>
+          <label>Prep quote · min<input name="prep_minutes" type="number" min=".01" max="240" step=".01" placeholder="Unknown"></label>
+          <label>Weather<select name="weather"><option value="">Unknown</option><option>dry</option><option>rain</option><option>storm</option></select></label>
+          <label>Traffic<select name="traffic"><option value="">Unknown</option><option>light</option><option>steady</option><option>heavy</option><option>gridlock</option></select></label>
+          <label>Vehicle<select name="vehicle"><option value="">Unassigned</option><option>cycle</option><option>motorbike</option><option>car</option></select></label>
+          <label>Active orders<input name="active_orders" type="number" min="0" max="10" placeholder="Unknown"></label>
+          <label class="wide">Rider rating<input name="rating" type="number" min="1" max="5" step=".01" placeholder="Unknown"></label>
+        </div>
+        <button type="submit" id="submit">Estimate delivery time</button>
+      </form>
+      <div class="column" aria-live="polite" aria-atomic="true">
+        <div class="card dark">
+          <div class="kicker" id="status">Requesting estimate</div>
+          <div class="minutes"><b id="eta">—</b> min</div>
+          <div id="delta"></div>
+        </div>
+        <div class="card">
+          <h2>Before this order</h2>
+          <dl id="history"></dl>
+          <small id="until"></small>
+        </div>
+        <div id="notice" class="card caution" hidden></div>
+      </div>
+    </div>
+    <p class="note">Each request is read-only. Changes show how the model responds to inputs. They cannot establish the effect of dispatch decisions.</p>
+  </section>
+  <section id="results" hidden>
+    <h1>Sealed evaluation</h1>
+    <p>136,000 synthetic deliveries · 28 days · lower mean absolute error (MAE) is better.</p>
+    <div class="card">
+      <div class="bar"><h2>Daily MAE in minutes</h2><span class="key">Shaded dates · festival</span></div>
+      <svg id="plot" viewBox="0 0 800 205" role="img" aria-label="Daily mean absolute errors for the model and baselines. Select dates below for exact values."></svg>
+      <div class="bar legend"><select id="date" aria-label="Inspect a date"></select><span id="readout" aria-live="polite"></span></div>
+    </div>
+    <div class="card scroll">
+      <table><caption>Order-weighted errors in minutes</caption>
+        <thead><tr><th>Period</th><th>Orders</th><th>Median</th><th>Ridge</th><th>Model</th><th>Bias</th><th>&gt;10 min late</th></tr></thead>
+        <tbody id="scores"></tbody>
+      </table>
+      <small>Bias is estimate minus actual. Late means arrival after the estimate.</small>
+    </div>
+    <div class="grid">
+      <div class="card caution"><h2>When demand surges</h2><p id="risk"></p></div>
+      <div class="card"><h2>What the model uses</h2><p id="drivers"></p></div>
+    </div>
+  </section>
+</main>
+<footer class="wrap bar"><span>Synthetic data only · Local review</span><a id="version" href="/version">Version ↗</a></footer>
+</body>
+</html>

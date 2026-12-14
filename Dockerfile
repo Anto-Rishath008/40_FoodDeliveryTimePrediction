@@ -9,7 +9,8 @@ USER 10001
 FROM runtime AS service
 COPY api.py example.json smoke.py protocol.json ./
 COPY warehouse/live_*.sql ./warehouse/
-COPY evidence/refit.json ./evidence/
+COPY evidence/refit.json evidence/score.json evidence/confirm.json ./evidence/
+COPY ui/ ./ui/
 COPY estimator/*.py ./estimator/
 ENV OMP_NUM_THREADS=1
 CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

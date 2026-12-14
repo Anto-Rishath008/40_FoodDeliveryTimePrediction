@@ -114,6 +114,7 @@ services:
     network_mode: none
     volumes:
       - ./api.py:/app/api.py:ro
+      - ./ui:/app/ui:ro
       - ./synth:/app/synth:ro
       - ./docs:/app/docs:ro
       - ./review:/app/review:ro
