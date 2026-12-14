@@ -61,11 +61,23 @@ services:
       - ./warehouse:/app/warehouse:ro
       - ./protocol.json:/app/protocol.json:ro
       - ./seal.json:/app/seal.json:ro
-      - ./evidence/receipt.json:/app/evidence/receipt.json:ro
-      - ./review/batch.json:/app/review/batch.json:ro
       - ./.work/population/quotes:/quotes:ro
       - ./.work/features:/features
     command: python warehouse/replay.py
+
+  publication:
+    <<: *job
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./warehouse:/app/warehouse:ro
+      - ./protocol.json:/app/protocol.json:ro
+      - ./seal.json:/app/seal.json:ro
+      - ./evidence/receipt.json:/app/evidence/receipt.json:ro
+      - ./review/batch.json:/app/review/batch.json:ro
+      - ./.work/population/quotes:/quotes:ro
+      - ./.work/features:/features:ro
+      - ./.work/serving:/results
 
   predict:
     <<: *job
@@ -126,6 +138,9 @@ services:
       - ./.env.example:/app/.env.example:ro
       - ./.gitignore:/app/.gitignore:ro
       - ./run.py:/app/run.py:ro
+      - ./compose.yaml:/app/compose.yaml:ro
+      - ./Dockerfile:/app/Dockerfile:ro
+      - ./.github/workflows/check.yml:/app/.github/workflows/check.yml:ro
       - ./smoke.py:/app/smoke.py:ro
       - ./example.json:/app/example.json:ro
       - ./protocol.json:/app/protocol.json:ro

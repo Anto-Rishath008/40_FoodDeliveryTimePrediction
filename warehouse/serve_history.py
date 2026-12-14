@@ -152,7 +152,7 @@ def publish(conn, benchmark):
     if benchmark:
         report["lookup_parity"] = parity(conn)
         check_refresh(conn)
-        Path("/features/serving.json").write_text(json.dumps(report, indent=2) + "\n")
+        Path("/results/serving.json").write_text(json.dumps(report, indent=2) + "\n")
     conn.execute("SET LOCAL ROLE eta_reader")
     conn.execute("LOCK TABLE serving.clock IN ACCESS SHARE MODE")
     if (conn.execute("SELECT complete_before FROM serving.clock").fetchone()[0] != END

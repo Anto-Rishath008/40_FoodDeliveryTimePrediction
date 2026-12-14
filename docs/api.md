@@ -4,9 +4,11 @@ After launch use [interactive OpenAPI](http://127.0.0.1:8040/docs) or [the JSON 
 
 | Endpoint | Behavior |
 |---|---|
-| GET /health | HTTP 200 with status and history cutoff if the model and a nonempty readable order table are available. Otherwise 503 |
+| GET / | Local reviewer with editable examples and an evaluation tab. The page loads its assets and three synthetic cases under /ui/ |
+| GET /evaluation | Published daily and aggregate results, festival day offsets and development permutation measures |
+| GET /health | HTTP 200 with status, model_cutoff and history_cutoff for a loaded model and readable, published history. Otherwise 503 |
 | GET /version | Current Git commit SHA and verified bundle SHA-256 as model_version. Returns 503 when unloaded |
-| POST /predict | One JSON quote. Returns predicted_delivery_minutes from acceptance, model_version and warnings |
+| POST /predict | One JSON quote. Returns predicted_delivery_minutes from acceptance, model_version, warnings and history |
 
 Send the [example](../example.json) with PowerShell.
 
@@ -28,4 +30,14 @@ On the verified bundle this example returns about 37.57 minutes. The estimate is
 
 Omit missing optional readings or send null. Unknown categories, targets and extra fields receive 422 with field locations and messages. Model, history or inference failures return 503. No default estimate hides a failed dependency. Logs give model version, estimate, elapsed milliseconds, missing count and warnings without a request body.
 
-History ends at 2025-04-28 00:00 IST. Earlier requests get historical_replay because the trained weights may already reflect that period. Later requests get stale_history because this demonstration does not ingest new arrivals. Missing data, empty zone history or a new merchant produce missing_snapshots, cold_zone or cold_merchant. This endpoint never inserts a request. The separate held-out replay includes previous arrivals during the evaluation period.
+The history object reports complete_before, arrivals_15, arrivals_60, recent_prep, busy_share, usual_prep and merchant_volume. Zone means use observed prep and reported traffic in the last hour. Busy means heavy or gridlocked. Merchant figures cover seven days. Empty averages remain null. Counts include missing readings. All lookbacks exclude the current instant.
+
+| Warning | Interpretation |
+|---|---|
+| historical_replay, incomplete_lookback | Before April 28, 2025 at 00:00 IST the weights may reflect these orders. Before January 13, seven days of history are unavailable |
+| festival_shift | May 12–18 IST falls inside the simulated festival. This contextual flag never adjusts the ETA |
+| stale_history | Request is later than complete_before. Events at the exact request instant are always excluded, so equality is safe |
+| outside_evaluation | History covers the request, but it is at or after May 26, 2025 at 00:00 IST, beyond the scored dates |
+| missing_snapshots, cold_zone, cold_merchant | An optional reading is absent, the zone has no recent orders or the merchant has no recent orders |
+
+Initial history covers arrivals strictly before May 26 at 00:00 IST. Only the [local ingestion command](runbook.md) advances it. The endpoint never stores a quote. A stale estimate is diagnostic only. The reviewer shows observed rates from the original report. No individual risk probability or upper bound is available.

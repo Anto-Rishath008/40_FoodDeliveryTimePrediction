@@ -15,3 +15,7 @@ OpenAI Codex generated and ran the implementation, experiments, tests and docume
 The first three incidents were caught during preparation or protocol design. The last two occurred during integration.
 
 A final read-only review found that the host runner promised Python 3.10 but used the newer hashlib.file_digest. I replaced the host call with a streaming SHA-256 and verified the seal, bundle and predictions on Python 3.10.19. Container code uses its pinned Python 3.12 runtime. Model trials are recorded separately in [the evaluation](docs/evaluation.md). A rejected candidate is an experimental outcome, not an AI mistake.
+
+## Post-score review
+
+Codex also performed the independent engineering review, wrote the serving projection, local UI and checks, and updated the documentation. The earlier API had passed a small development sample while omitting subsequent arrivals available to the batch replay. The fixed time-based HTTP sample exposed 107 differences in 112 estimates. The replacement matched all 112. During integration the agent passed a directory to a guard expecting files. The service refused to launch. The guard now checks the four UI files individually. Browser checks covered desktop and mobile, edited inputs and all three examples. No new predictions replaced the submission. These automated checks do not imply independent human verification or additional team authors.

@@ -10,21 +10,28 @@ Track B · **8.589 minutes sealed MAE** on 136,000 synthetic orders. The trainin
 
 [Predictions](predictions.csv) · [Evaluation and error analysis](docs/evaluation.md) · [Operations brief](docs/operations.md) · [Requirements](docs/coverage.md)
 
+**Check the score first.** In a full Git clone with Python 3.10+ and Docker Compose v2 (Linux containers), run `python run.py judge`. This regenerates the sealed data and scores the committed CSV without training or PostgreSQL. For a Git-only provenance check with Python, run `python run.py audit`.
+
+![Daily MAE in minutes, April 28 to May 25. All three lines peak on May 18. The model stays below both baselines.](docs/daily.png)
+
+The model beat both baselines on **28 of 28 dates**. Even so, on May 18 it underestimated by 10.90 minutes on average. The shaded week accounts for 35.3% of orders and 49.1% of misses over ten minutes. A single simulated event cannot establish how the next one will behave.
+
 ## Run from a full clone
 
-Use Python 3.10+, Git and Docker with Linux containers and the Compose v2 plugin. No host database, package installation or keys required. Run from the checkout root. The initial build downloads the pinned runtime and packages.
+For the interactive app, run this from the checkout root. The initial build downloads the runtime and packages. No host database, Python packages or keys required.
 
 ```sh
 python run.py
 ```
 
-This builds the image, runs the tests, generates and verifies the split, loads PostgreSQL, installs migrations, refits the fixed configuration and checks the model digest. It starts the service on [localhost:8040](http://127.0.0.1:8040/docs) and probes the real API. The database is disposable and private to this checkout. A repeated full setup replaces its orders table.
+Open the [local reviewer](http://127.0.0.1:8040/). Try **Festival evening**, change the rider workload and compare the scenario to the original estimate. **Evaluation** shows daily errors and signed bias from the committed report. [OpenAPI](http://127.0.0.1:8040/docs) · [Running version](http://127.0.0.1:8040/version)
+
+Setup builds the image, runs tests, verifies the split, loads PostgreSQL, installs migrations, refits the fixed configuration, checks the model digest, publishes quote history and probes the API. Repeating setup resets this checkout's disposable database and any locally appended arrivals.
 
 | Review task | One command |
 |---|---|
-| Score the committed CSV from scratch without refitting | `python run.py judge` |
 | Run the automated tests | `python run.py test` |
-| Reproduce the bundle, forecasts, benchmarks, both scores and live probes | `python run.py verify` |
+| Reproduce the bundle, predictions, benchmarks, both scores and serving checks | `python run.py verify` |
 | Also repeat chronological model selection and confirmation | `python run.py research` |
 | Stop the local services | `python run.py stop` |
 
@@ -52,11 +59,22 @@ The near tie went to histogram boosting on unrounded MAE. Tuning gained less tha
 
 One wide, typed [order snapshot](warehouse/schema.sql) preserves the quote as it was observed, avoiding joins to mutable profiles. PostgreSQL supports transactional bulk loads, [explicit time windows](warehouse/windows.sql) and consistent live reads. Zone or merchant equality followed by a time range fits two composite B-trees. Warm medians on 500,000 rows fell from 17.474 to 0.061 ms for the zone lookup and 15.895 to 0.033 ms for merchant history. The planner replaced parallel sequential scans with bitmap index scans. These are database execution times for one fixed case. [Plans and buffers](evidence/plans.json) · [Storage, partitioning and monitoring](docs/database.md).
 
-The additional [festival benchmark](evidence/partitions.json) compares identical flat and monthly quote histories. PostgreSQL read only the May partition, reducing median query time from 62.836 to 25.425 ms. The API has its own Docker build target. GitHub Actions runs Ruff and the test suite on pushes.
+The [festival benchmark](evidence/partitions.json) compares identical flat and monthly quote histories. PostgreSQL read only May, reducing median query time from 62.836 to 25.425 ms. The [service image](Dockerfile) runs under [Compose](compose.yaml). [GitHub Actions](.github/workflows/check.yml) runs Ruff, tests and the independent judge on pushes.
+
+### What changed after scoring?
+
+The original API used development history alone. The submitted predictions already included earlier arrivals during the holdout. The service now uses a [materialized view](warehouse/serving.sql) with strictly earlier quote lookups and supports [local batch updates](docs/runbook.md). The frozen model, evaluation, CSV and receipts are unchanged.
+
+| Serving agreement | At 7d10856 | Updated |
+|---|---:|---:|
+| Orders with all six SQL inputs equal to replay | 27 / 136,000 | 136,000 / 136,000 |
+| HTTP estimates equal to CSV at six decimals | 5 / 112 | 112 / 112 |
+
+[Measurement plan](review/protocol.md) · [SQL results and plans](review/serving.json) · [HTTP sample](review/parity.py). These checks measure implementation fidelity. They add no new accuracy result.
 
 ## Scope and ownership
 
-This is a synthetic completed-order benchmark. It has no cancellation labels or real-world calibration. The API serves a fixed development snapshot and warns about stale inputs. The CSV uses `order_id,predicted_delivery_minutes` pending confirmation of the official template. There is no public deployment.
+This synthetic completed-order benchmark has no cancellation labels or real-world calibration. The local API warns when history is incomplete. The CSV uses `order_id,predicted_delivery_minutes` pending confirmation of the official template. No public deployment or reviewer access is implied.
 
 **Anto-Rishath008** is the sole Git author recorded so far, responsible for the synthetic data, modeling, PostgreSQL, service, verification and documentation with Codex assistance. No contributions are attributed to other members without their own evidence. See [AI usage and corrections](AI_USAGE.md).
 

@@ -51,7 +51,7 @@ def guard():
 
 
 def setup():
-    for folder in ("population", "export", "models", "features", "predicted", "results"):
+    for folder in ("population", "export", "models", "features", "predicted", "results", "serving"):
         path = WORK / folder
         path.mkdir(parents=True, exist_ok=True)
         if os.name != "nt":
@@ -229,7 +229,7 @@ def full(task):
         if testing:
             main("partitions")
     if task != "evaluate":
-        job("replay", "python", "warehouse/serve_history.py", "verify" if testing else "install")
+        job("publication", "python", "warehouse/serve_history.py", "verify" if testing else "install")
         serve()
         if testing:
             check_http()
@@ -250,7 +250,7 @@ def main(task):
         subprocess.run(["docker", "build", "--target", "runtime", "-t", IMAGE, "."], check=True)
     elif task == "load":
         compose("up", "-d", "--wait", "db")
-        job("warehouse", "python", "warehouse/serve_history.py", "reset")
+        job("publication", "python", "warehouse/serve_history.py", "reset")
         db("load")
     elif task == "generate":
         job("generate")
@@ -282,7 +282,7 @@ def main(task):
         if len(payload) > 4_000_000:
             raise SystemExit("Batch larger than 4 MB")
         subprocess.run(["docker", "compose", "-p", PROJECT, "run", "--rm", "--no-deps", "-T",
-                        "warehouse", "python", "warehouse/ingest.py"], input=payload, check=True)
+                        "publication", "python", "warehouse/ingest.py"], input=payload, check=True)
     elif task == "parity":
         check_http()
     elif task == "predict":

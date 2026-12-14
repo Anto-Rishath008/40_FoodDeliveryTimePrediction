@@ -44,6 +44,12 @@ The festival averaged 6,862 orders a day against 4,189 otherwise. The fraction f
 
 The model beat both the median and ridge on 28 of 28 dates. Resampling whole paired days 2,000 times with order-count weighting gave a descriptive 2.5–97.5 percentile range of 6.34–9.79 minutes saved against median and 0.55–1.34 against ridge. Adjacent days may be dependent. Seven shifted dates describe just one event. These ranges do not measure the uncertainty of the data-generating assumptions.
 
+### How concentrated were the misses?
+
+Reading the existing [daily aggregates](../evidence/score.json) after scoring, the festival contributed **11,837 of 24,132** arrivals more than ten minutes after the estimate. That is 49.1% of these misses on 35.3% of orders. Within the event the late rate ranged from 17.11% on May 16 to 36.45% on May 18. On the latter date, 9,847 orders and 63.8% gridlock coincided with 16.83 minutes MAE and −10.90 minutes mean bias. Averaging the entire week conceals that spike. These dates were identified descriptively after scoring. No dates were dropped and no estimate was adjusted.
+
+[Daily chart](daily.png) · [Count checks](../tests/test_evidence.py) · [Separate serving verification](../review/protocol.md)
+
 ## Where to investigate
 
 | Overlapping slice | Orders | Mean actual | MAE | Mean bias | Under by >10 min |

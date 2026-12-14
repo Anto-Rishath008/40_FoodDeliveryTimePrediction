@@ -11,10 +11,13 @@ The host runner uses only Python's standard library, Git and Docker Compose. It 
 | Predict | Frozen bundle and replay features | Candidate CSV, comparator CSV and receipt outside Git |
 | Score | Committed predictions, comparators, replay features and protected truth | Aggregate evaluation |
 | Independent judge | Verified population and committed predictions | Recomputed median and model MAE with no refit |
-| API | Verified bundle and restricted PostgreSQL role | Stateless estimates and decision logs |
+| Publication after fitting | Development table via admin connection, hashed quote-only CSV, read-only replay for verification | Five-column materialized history, exclusive watermark, separate serving checks |
+| API and local reviewer | Verified bundle, restricted PostgreSQL role, three example quotes and published aggregate reports | Stateless estimates, history context, daily error chart and decision logs |
 
 The training job is non-root, has no service network, generator, DB credentials, Docker socket or parent workspace mount. Its startup check rejects unexpected files, writable inputs, other network interfaces and sensitive mounts. Selection receives no orders at or beyond the confirmation origin. The model uses calendar and quote-time observations only. Even the last pending labels are excluded from fitting. Outcome-free history can include earlier validation or test arrivals.
 
-The predictor checks the model digest before unpickling. The scorer verifies predictions and baseline digests, complete key alignment and positive finite minutes. The host runner checks frozen sources against [the freeze manifest](../evidence/freeze.json) and refuses dirty release inputs. The test pipeline never overwrites committed predictions.
+The predictor checks the model digest before unpickling. The scorer verifies predictions and baseline digests, complete key alignment and positive finite minutes. The host checks [the freeze manifest](../evidence/freeze.json) against its historical Git object and verifies original sources, selection, receipts, predictions and reports. Regenerated scores must match byte for byte. CPU time and peak memory may differ on development reruns. The test pipeline never overwrites committed predictions.
+
+The service image also includes the local UI, protocol and aggregate evidence. The API selects the serving schema explicitly. The fitted model only consumes the original feature columns. The server adds dates, history completeness and festival context to the response separately. A new arrival batch has no route to training, scoring or the committed CSV through the runner. The publication job is a privileged local maintenance operation. The API has no ingestion endpoint.
 
 These controls separate ordinary workflows. An administrator with the seed and source can reconstruct the data or bypass the runner. Do not unpickle arbitrary artifacts or deploy this simulation as a public delivery service. Review [the protocol](protocol.md), [database details](database.md), [API](api.md) and [runbook](runbook.md).
