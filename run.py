@@ -126,8 +126,9 @@ def check_score():
 
 def serve():
     frozen()
-    committed("api.py", "compose.yaml", "warehouse/live_merchant.sql", "warehouse/live_zone.sql")
-    compose("up", "-d", "--wait", "api")
+    committed("api.py", "compose.yaml", "Dockerfile", ".dockerignore", "smoke.py", "example.json",
+              "warehouse/live_merchant.sql", "warehouse/live_zone.sql")
+    compose("up", "-d", "--build", "--wait", "api")
     compose("exec", "-T", "api", "python", "/app/smoke.py")
 
 
@@ -159,6 +160,8 @@ def full(task):
     if task in ("verify", "research", "evaluate"):
         replay()
         score()
+        if testing:
+            main("partitions")
     if task != "evaluate":
         serve()
 
@@ -175,7 +178,7 @@ def main(task):
         main("generate")
         check_score()
     elif task == "build":
-        subprocess.run(["docker", "build", "-t", IMAGE, "."], check=True)
+        subprocess.run(["docker", "build", "--target", "runtime", "-t", IMAGE, "."], check=True)
     elif task == "load":
         compose("up", "-d", "--wait", "db")
         db("load")
@@ -192,6 +195,9 @@ def main(task):
         fit(task)
     elif task in ("features", "check", "migrate", "bench"):
         db(task)
+    elif task == "partitions":
+        committed("evidence/receipt.json", "predictions.csv")
+        job("replay", "python", "warehouse/partition_bench.py")
     elif task == "monitor":
         job("warehouse", "python", "warehouse/pressure.py", "bench")
     elif task == "tests":

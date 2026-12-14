@@ -21,7 +21,7 @@ The runner uses a project name derived from the absolute checkout path. It creat
 1. Verify the checkout is clean and has full ancestry with `git status --short --branch` and `git log --oneline`. A shallow archive cannot prove that the seal predates fits.
 2. Compare .work/population/manifest.json with seal.json. The two held-out files have separate mount points. Keep the protected file off the training path.
 3. Compare .work/models/refit.json with evidence/refit.json for the input, configuration and model digests. Runtime and memory need not agree. The service checks the model bytes on startup.
-4. After verify, .work/predicted/receipt.json must match evidence/receipt.json. The scorer reads predictions.csv from Git. See .work/results/score.json and judge.json. Both paths must agree on counts, model MAE and median MAE. New plans live under .work/export. Measured times vary.
+4. After verify, .work/predicted/receipt.json must match evidence/receipt.json. The scorer reads predictions.csv from Git. See .work/results/score.json and judge.json. Both paths must agree on counts, model MAE and median MAE. New index plans live under .work/export. The separate festival partition benchmark writes .work/features/partitions.json. Measured times vary.
 5. Check /health and compare /version with `git rev-parse HEAD`. Run `python run.py api` after changing HEAD. A running container cannot discover a new commit by itself.
 
 ## If a step fails

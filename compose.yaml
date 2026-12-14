@@ -59,6 +59,7 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - ./warehouse:/app/warehouse:ro
+      - ./protocol.json:/app/protocol.json:ro
       - ./seal.json:/app/seal.json:ro
       - ./.work/population/quotes:/quotes:ro
       - ./.work/features:/features
@@ -134,6 +135,10 @@ services:
 
   api:
     <<: *job
+    image: ${ETA_IMAGE}-api
+    build:
+      context: .
+      target: service
     ports: ["127.0.0.1:${ETA_PORT:-8040}:8000"]
     environment:
       COMMIT_SHA: ${COMMIT_SHA}
@@ -143,20 +148,12 @@ services:
       PGPASSWORD: ${READER_PASSWORD}
       OMP_NUM_THREADS: "1"
     volumes:
-      - ./api.py:/app/api.py:ro
-      - ./example.json:/app/example.json:ro
-      - ./smoke.py:/app/smoke.py:ro
-      - ./warehouse/live_merchant.sql:/app/warehouse/live_merchant.sql:ro
-      - ./warehouse/live_zone.sql:/app/warehouse/live_zone.sql:ro
-      - ./estimator:/app/estimator:ro
-      - ./evidence/refit.json:/app/evidence/refit.json:ro
       - ./.work/models/bundle.pkl:/models/bundle.pkl:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
       interval: 5s
       timeout: 6s
       retries: 8
-    command: uvicorn api:app --host 0.0.0.0 --port 8000 --no-access-log
 
 volumes:
   pgdata: {}

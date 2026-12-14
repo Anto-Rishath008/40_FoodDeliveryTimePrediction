@@ -52,6 +52,8 @@ The near tie went to histogram boosting on unrounded MAE. Tuning gained less tha
 
 One wide, typed [order snapshot](warehouse/schema.sql) preserves the quote as it was observed, avoiding joins to mutable profiles. PostgreSQL supports transactional bulk loads, [explicit time windows](warehouse/windows.sql) and consistent live reads. Zone or merchant equality followed by a time range fits two composite B-trees. Warm medians on 500,000 rows fell from 17.474 to 0.061 ms for the zone lookup and 15.895 to 0.033 ms for merchant history. The planner replaced parallel sequential scans with bitmap index scans. These are database execution times for one fixed case. [Plans and buffers](evidence/plans.json) · [Storage, partitioning and monitoring](docs/database.md).
 
+The additional [festival benchmark](evidence/partitions.json) compares identical flat and monthly quote histories. PostgreSQL read only the May partition, reducing median query time from 62.836 to 25.425 ms. The API has its own Docker build target. GitHub Actions runs Ruff and the test suite on pushes.
+
 ## Scope and ownership
 
 This is a synthetic completed-order benchmark. It has no cancellation labels or real-world calibration. The API serves a fixed development snapshot and warns about stale inputs. The CSV uses `order_id,predicted_delivery_minutes` pending confirmation of the official template. There is no public deployment.

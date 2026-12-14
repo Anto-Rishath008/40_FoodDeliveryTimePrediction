@@ -1,3 +1,15 @@
 **
 !requirements.txt
 !Dockerfile
+!api.py
+!smoke.py
+!example.json
+!estimator/
+estimator/*
+!estimator/*.py
+!warehouse/
+warehouse/*
+!warehouse/live_*.sql
+!evidence/
+evidence/*
+!evidence/refit.json

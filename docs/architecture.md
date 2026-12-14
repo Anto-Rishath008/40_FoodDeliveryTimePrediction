@@ -1,6 +1,6 @@
 # Architecture and trust boundaries
 
-The host runner uses only Python's standard library, Git and Docker Compose. It checks that seal commit 9f4adf9 is an ancestor, hashes the protected sources and segregates a checkout-specific database and image. The runtime image contains Python and pinned dependencies. Code is mounted read-only per job. Raw files, credentials and model bytes stay out of the Docker build context and Git.
+The host runner uses only Python's standard library, Git and Docker Compose. It checks that seal commit 9f4adf9 is an ancestor, hashes the protected sources and segregates a checkout-specific database and image. The runtime image contains Python and pinned dependencies. Batch jobs receive their code through read-only mounts. The service build copies the API, estimator modules, lookup SQL, smoke probe and refit receipt into a separate image. Raw files, credentials and model bytes stay out of the Docker build context and Git.
 
 | Job | Can read | Produces |
 |---|---|---|
