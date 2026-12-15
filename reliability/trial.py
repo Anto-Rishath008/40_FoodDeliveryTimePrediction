@@ -48,7 +48,7 @@ def seal():
     for i, seed in zip(WORLDS, seeds(), strict=True):
         cfg = dict(CFG, seed=seed)
         record = dict(seed=seed)
-        for key, frame in zip(("train", "quotes", "truth"), partition(generate(cfg), cfg), strict=True):
+        for key, frame in zip(("train", "quotes", "truth"), partition(generate(cfg), cfg)[:3], strict=True):
             dest = OUT / ("hidden" if key == "truth" else "available") / f"{i}-{key}.csv"
             frame.to_csv(
                 dest,
