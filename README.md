@@ -1,5 +1,9 @@
 # Team 40 · Food Delivery Time Prediction
 
+**Individual submission** · Anto Rishath A · CB.SC.U4AIE23103 · Team size 1
+
+GitHub account `Anto-Rishath008` · Submission name `40_FoodDeliveryTimePrediction`
+
 Track B · **8.589 minutes sealed MAE** on 136,000 synthetic orders. The training median scored 16.517 and ridge scored 9.506. The selected model reduced error by **48.0% against median** and **9.65% against ridge**. Its biggest weakness is underestimating festival delays.
 
 | Held-out period | Orders | Median MAE | Ridge MAE | Model MAE | Under by >10 min |
@@ -35,7 +39,7 @@ Setup builds the image, runs tests, verifies the split, loads PostgreSQL, instal
 | Review task | One command |
 |---|---|
 | Run the automated tests | `python run.py test` |
-| Reproduce the bundle, predictions, benchmarks, both scores and serving checks | `python run.py verify` |
+| Generate and split data, load PostgreSQL, run index and partition scripts, reproduce the bundle, both scores and live checks | `python run.py verify` |
 | Also repeat chronological model selection and confirmation | `python run.py research` |
 | Stop the local services | `python run.py stop` |
 
@@ -72,6 +76,8 @@ One wide, typed [order snapshot](warehouse/schema.sql) preserves the quote as it
 
 The [festival benchmark](evidence/partitions.json) compares identical flat and monthly quote histories. PostgreSQL read only May, reducing median query time from 62.836 to 25.425 ms. The [service image](Dockerfile) runs under [Compose](compose.yaml). [GitHub Actions](.github/workflows/check.yml) runs Ruff, tests and the independent judge on pushes.
 
+**Data-layer change.** The [zone pressure query](warehouse/pressure.sql) compares the last 15 minutes with the previous 45, including traffic coverage, gridlock and missing prep counts. It reuses the zone index without changing the order schema. [Before and after plans](evidence/pressure.json) show matching results on 500,000 rows. This is the chosen adaptation to the general kickoff requirement. No more specific instruction has been confirmed.
+
 ### What changed after scoring?
 
 The original API used development history alone. The submitted predictions already included earlier arrivals during the holdout. The service combines a [materialized development snapshot and incremental feed](warehouse/serving.sql) with strictly earlier lookups. [Local updates](docs/runbook.md) advance the watermark and insert events atomically. The frozen model, evaluation, CSV and receipts are unchanged.
@@ -89,6 +95,6 @@ The original API used development history alone. The submitted predictions alrea
 
 This synthetic completed-order benchmark has no cancellation labels or real-world calibration. The local API warns when history is incomplete. The CSV uses `order_id,predicted_delivery_minutes` pending confirmation of the official template. No public deployment or reviewer access is implied.
 
-**Anto-Rishath008** is the sole Git author recorded so far, responsible for the synthetic data, modeling, PostgreSQL, service, verification and documentation with Codex assistance. No contributions are attributed to other members without their own evidence. See [AI usage and corrections](AI_USAGE.md).
+**Anto Rishath A** is Team 40's sole participant under the coordinator's individual-participation update. Work under this account covers data generation and splitting, PostgreSQL schema and queries, model selection and evaluation, API and reviewer interface, testing, CI and documentation. OpenAI Codex assisted throughout. See [AI usage and corrections](AI_USAGE.md) and the [five-page requirement audit](docs/coverage.md).
 
 [Data and assumptions](DATA.md) · [Architecture](docs/architecture.md) · [API reference](docs/api.md) · [Runbook](docs/runbook.md) · [Limitations](docs/limitations.md)

@@ -13,11 +13,23 @@ def evidence(name):
 
 
 def test_documents():
-    assert (ROOT / "README.md").is_file() and (ROOT / "docs/coverage.md").is_file()
-    for path in [*ROOT.glob("*.md"), *ROOT.glob("docs/*.md")]:
+    required = ("README.md", "AI_USAGE.md", "DATA.md", "docs/coverage.md", "docs/architecture.md",
+                "docs/database.md", "docs/api.md", "docs/evaluation.md", "docs/operations.md",
+                "docs/runbook.md", "docs/limitations.md", "docs/serving.md", "docs/research/README.md",
+                "reliability/README.md")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for name in required:
+        assert (ROOT / name).is_file(), name
+        if name != "README.md":
+            assert f"]({name})" in readme, name
+    documents = list(ROOT.glob("*.md"))
+    for folder in ("docs", "research", "review", "reliability"):
+        documents.extend((ROOT / folder).rglob("*.md"))
+    for path in documents:
         for target in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
             if "://" not in target:
-                assert (path.parent / target).is_file(), (path, target)
+                local = (path.parent / target).resolve()
+                assert local.is_relative_to(ROOT) and local.is_file(), (path, target)
 
 
 def test_consistency():
@@ -26,10 +38,12 @@ def test_consistency():
     judge = evidence("judge")
     with (ROOT / "predictions.csv").open(newline="") as file:
         rows = csv.reader(file)
-        assert next(rows) == ["order_id", "predicted_delivery_minutes"]
+        columns = json.loads((ROOT / "protocol.json").read_text())["submission_columns"]
+        assert next(rows) == columns == ["order_id", "predicted_delivery_minutes"]
         ids = set()
         for key, value in rows:
             assert key not in ids and key.isdigit()
+            assert re.fullmatch(r"[0-9]+\.[0-9]{6}", value)
             assert math.isfinite(float(value)) and float(value) > 0
             ids.add(key)
     assert len(ids) == seal["files"]["quotes"]["count"] == scores["overall"]["n"]
@@ -53,6 +67,22 @@ def test_published_risk_counts():
     assert plans["rows"] == 636000
     assert plans["lookup_parity"]["serving"] == {"rows": 136000, "mismatches": 0}
     assert plans["lookup_parity"]["public"]["mismatches"] == 135973
+
+
+def test_history_measurements_and_adaptation():
+    plans, pressure, partitions = evidence("plans"), evidence("pressure"), evidence("partitions")
+    assert plans["rows"] == pressure["rows"] == 500000
+    assert plans["identical_results"] and pressure["identical_results"]
+    for kind in ("zone", "merchant"):
+        index = kind + "_accepted_idx"
+        assert index not in json.dumps(plans["before"][kind]["median_plan"])
+        assert index in json.dumps(plans["after"][kind]["median_plan"])
+    assert "zone_accepted_idx" not in json.dumps(pressure["before"]["median_plan"])
+    assert "zone_accepted_idx" in json.dumps(pressure["after"]["median_plan"])
+    assert partitions["identical_zone_counts"]
+    assert partitions["flat"]["n"] == partitions["monthly"]["n"] == 636000
+    assert partitions["flat"]["relations"] == ["flat"]
+    assert partitions["monthly"]["relations"] == ["hist_may"]
 
 
 def test_recorded_serving_gates():

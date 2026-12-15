@@ -1,6 +1,6 @@
 # AI assistance and accountability
 
-OpenAI Codex generated and ran the implementation, experiments, tests and documentation under the participant's direction. Separate Codex workstreams reviewed the split and release paths and implemented the API with tests. The Git author identifies the account responsible for the repository. An agent is not another student contributor. No teammate work or independent human review is inferred from automated checks.
+OpenAI Codex generated and ran the implementation, experiments, tests and documentation under the participant's direction. Separate Codex workstreams reviewed the split and release paths and implemented the API with tests. Anto Rishath A (GitHub account `Anto-Rishath008`) is the only participant and owns the entire submission. The coordinator update permitting individual participation was supplied by the participant. All automated work is attributed to Codex. No separate human contributor or independent human review is claimed.
 
 ## Corrections with evidence
 

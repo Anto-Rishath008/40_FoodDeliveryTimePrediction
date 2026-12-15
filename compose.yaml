@@ -131,6 +131,7 @@ services:
       - ./docs:/app/docs:ro
       - ./review:/app/review:ro
       - ./reliability:/app/reliability:ro
+      - ./research:/app/research:ro
       - ./evidence:/app/evidence:ro
       - ./predictions.csv:/app/predictions.csv:ro
       - ./README.md:/app/README.md:ro

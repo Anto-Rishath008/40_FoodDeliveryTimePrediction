@@ -6,7 +6,7 @@ PostgreSQL provides typed COPY, transactional migrations, timestamp RANGE window
 
 [Schema](../warehouse/schema.sql) · [Load and checks](../warehouse/manage.py) · [Indexes](../warehouse/indexes.sql) · [Reader privileges](../warehouse/reader.sql)
 
-The primary key rejects duplicate orders. Timestamptz preserves the instant. Distance, rating, prep quote and recorded minutes use fixed precision. Domains, bounds and assignment coherence are enforced at load. Nullable snapshot values encode an observed absence. Missing prep never becomes zero. Outcomes are available to development training only after the implied completion. The API's database role can read only five columns and has no write grant.
+The primary key rejects duplicate orders. Timestamptz preserves the instant. Distance, rating, prep quote and recorded minutes use fixed precision. Domains, bounds and assignment coherence are enforced at load. Nullable snapshot values encode an observed absence. Missing prep never becomes zero. Outcomes are available to development training only after the implied completion. The API role can read five development columns, five columns from the serving view and the serving clock. It can execute the pressure function. It has no grant to modify application tables or read outcomes.
 
 A wide row keeps the historical quote intact when a merchant's estimate or rider's rating later changes. Separate mutable profiles would require effective-time joins. Repeating a small number of category strings costs space but removes those joins. Merchant is a grouping key. No customer, rider identity, profile or route table is needed. The primary key provides integrity. No timing gain is claimed for it.
 
@@ -15,6 +15,10 @@ A wide row keeps the historical quote intact when a merchant's estimate or rider
 The [window query](../warehouse/windows.sql) counts prior arrivals in 15 and 60 minutes, measures the preceding hour's mean observed prep and heavy-or-gridlock share, and counts prior merchant volume and averages its quotes over seven days. Missing readings are skipped by averages. Counts include arrivals even when the quote is missing. Empty history gives zero counts and null means. All frames include their left endpoint and end one microsecond before acceptance, excluding all peers at that instant. A row offset could expose a tied quote.
 
 [Zone](../warehouse/live_zone.sql) and [merchant](../warehouse/live_merchant.sql) lookups use bound times and identical half-open intervals in one repeatable-read snapshot. The [SQL regression fixture](../warehouse/checks.py) checks peers, a one-microsecond difference, late changes, left edges, cold start and equivalence to both live statements. Batch replay uses seven days of prior development context and test snapshots without outcomes. It filters to output keys after computing windows.
+
+### Freshness and consistency
+
+A direct query of the development table sees its committed changes immediately but misses all later arrivals stored separately. The materialized base is a snapshot. It stays current only because that history is immutable between builds. Any change to the base history would require republication. The incremental feed exposes new orders when the writer commits, without a TTL. A request already in flight keeps its earlier snapshot. The operator sets the completeness boundary. Missing events, stale source readings or late corrections can still invalidate that assertion. There is no claim of instantaneous ingestion.
 
 ### Serving after the development cutoff
 
@@ -37,7 +41,7 @@ The two B-trees took 0.379 seconds together to build on this machine and used ab
 
 ## Adapting the data layer
 
-The [additive migration](../warehouse/pressure.sql) gives dispatch a query for recent demand, coverage and missing prep. It returns the latest 15-minute and preceding 45-minute counts, reported traffic count, gridlock reports and missing prep count over the hour. Compare latest volume with prior volume divided by three. Divide gridlock reports by observed traffic, leaving the share unknown when coverage is zero. No new columns, backfill or index were needed. This is our proposed operational change. The exact cross-track change has not been confirmed.
+The [additive migration](../warehouse/pressure.sql) gives dispatch a query for recent demand, coverage and missing prep. It returns the latest 15-minute and preceding 45-minute counts, reported traffic count, gridlock reports and missing prep count over the hour. Compare latest volume with prior volume divided by three. Divide gridlock reports by observed traffic, leaving the share unknown when coverage is zero. No new columns, backfill or index were needed. This implements a new query pattern under the page 2 requirement. No specific additional field or prescribed query has been confirmed.
 
 `python run.py monitor` checks the function as the reader and temporarily removes only the zone index within a rolled-back savepoint for the comparison. The [plans](../evidence/pressure.json) on the same 500,000 rows show a merchant-index scan at 7.385 ms without the zone index and a zone bitmap scan at 0.054 ms with it. Results were identical. Run these maintenance benchmarks away from active traffic because DDL takes locks.
 
