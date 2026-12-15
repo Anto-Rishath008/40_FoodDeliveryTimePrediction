@@ -9,7 +9,7 @@ Use a full Git clone on a host with Python 3.10+, Git, Docker Engine with Linux 
 | `python run.py test` | Build and run fast split, feature, fold, scorer and API tests without starting a database |
 | `python run.py judge` | Regenerate the population and independently check the committed CSV against the eligible training median. No DB or refit |
 | `python run.py evaluate` | Rebuild and compare the full scores without restarting the API. This stops the local API and replaces the checkout database table |
-| `python run.py verify` | Full reproduction with database benchmarks, frozen refit, test replay, byte comparisons of both reports, complete SQL parity, transactional append checks and HTTP sample |
+| `python run.py verify` | Full reproduction with database benchmarks, frozen refit, test replay, byte comparisons of both reports, complete SQL and scalar parity, overlapping reader and writer checks, transactional append checks and HTTP sample |
 | `python run.py research` | Also reproduce development inspection, baselines, feature comparison, fixed search and confirmation. Does not change the selected configuration |
 | `python run.py api` | Restart the verified service after a commit when the DB and bundle already exist |
 | `python run.py parity` | Compare the first quote per six-hour block against the current service and the CSV at six decimals |
@@ -17,7 +17,11 @@ Use a full Git clone on a host with Python 3.10+, Git, Docker Engine with Linux 
 
 The runner uses a project name derived from the absolute checkout path. It creates random passwords in an ignored .env on first use. See [the example](../.env.example). Leave the file absent on first use or supply both password values privately. To move the API set ETA_PORT before launch, for example `$env:ETA_PORT='18040'` in PowerShell. The database has no published port. Keep the generated secrets with the corresponding volume. This service is for local review. Do not expose it without authentication, TLS, rate limits, monitoring and a live ingestion process.
 
-**Rebuild behavior.** The full launch, verify, research and evaluate commands stop the API, remove the disposable serving schema including appended batches, then replace the development table. Evaluate leaves the API stopped and the serving schema absent. Use only the dedicated Compose database. Benchmark jobs take table locks. Never run concurrent builds in one checkout. The runner never overwrites checked-in predictions or original evidence. A failed transaction rolls back that step. After a failure or an upgrade from 7d10856, rerun the full launch.
+**Rebuild behavior.** The full launch, verify, research and evaluate commands stop the API, remove the disposable serving schema including appended batches, then replace the development table. Evaluate leaves the API stopped and the serving schema absent. Use only the dedicated Compose database. Benchmark jobs take table locks. Never run concurrent builds in one checkout. The runner never overwrites checked-in predictions or original evidence. A failed transaction rolls back that step. When upgrading from efd643d or earlier, keep a separate copy of any local batches and use a new checkout or a full launch. The new writer rejects legacy serving schemas. A service-only restart cannot migrate the database.
+
+## Independent checks
+
+`python research/verify.py` and `python reliability/check.py` inspect the two supplementary studies with Git and the standard library. See [serving verification](serving.md) for optional measurements after verify. Run the load probe before any appends. The concurrency probe applies the demo batch, so use a separate disposable checkout for that probe.
 
 ## Exercise a forward update
 

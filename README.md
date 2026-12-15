@@ -10,9 +10,9 @@ Track B · **8.589 minutes sealed MAE** on 136,000 synthetic orders. The trainin
 
 [Predictions](predictions.csv) · [Evaluation and error analysis](docs/evaluation.md) · [Operations brief](docs/operations.md) · [Requirements](docs/coverage.md)
 
-**Supplementary research** · The official score remains **8.589 minutes**. On three separate synthetic populations, the refitted production recipe scored **8.6117** and a robust spline scored **8.2846** minutes MAE. The spline needed extra history, took longer per request and extrapolated poorly. [Review the paired comparison, release decision and reproducible evidence](docs/research/README.md). Run `python research/verify.py` to check the records without training.
+**Serving result.** With eight local clients, p95 fell from **639 to 105 ms** and throughput rose from **17.69 to 106.39 requests/s**. The [benchmark](docs/serving.md) includes a failed intermediate version, concurrent writes and exact feature checks.
 
-**From test to service.** The [live SQL checks](review/serving.json) matched all six history features on **136,000/136,000 orders**. The [HTTP sample](review/parity.py) matched **112/112** submitted estimates at six decimals. Run `python run.py` for the [local reviewer](http://127.0.0.1:8040/), or `python run.py verify` to repeat both checks.
+**From test to service.** The [live SQL checks](review/incremental.json) matched all six history features on **136,000/136,000 orders**. The [HTTP sample](review/parity.py) matched **112/112** submitted estimates at six decimals. Run `python run.py` for the [local reviewer](http://127.0.0.1:8040/), or `python run.py verify` to repeat both checks.
 
 **Check the score first.** In a full Git clone with Python 3.10+ and Docker Compose v2 (Linux containers), run `python run.py judge`. This regenerates the sealed data and scores the committed CSV without training or PostgreSQL. For a Git-only provenance check with Python, run `python run.py audit`.
 
@@ -28,7 +28,7 @@ For the interactive app, run this from the checkout root. The initial build down
 python run.py
 ```
 
-Open the [local reviewer](http://127.0.0.1:8040/). Try **Festival evening**, change the rider workload and compare the scenario to the original estimate. **Evaluation** shows daily errors and signed bias from the committed report. [OpenAPI](http://127.0.0.1:8040/docs) · [Running version](http://127.0.0.1:8040/version)
+Open the [local reviewer](http://127.0.0.1:8040/). Try **Festival evening**. The model returns 56.01 minutes. Scroll to **What changes this estimate?** and compare one fewer active order (−4.79 minutes) with a five-minute reduction in quoted prep (−5.82). These differences describe the model's response. Actual savings would require an intervention study. **Evaluation** shows daily errors and signed bias from the committed report. [OpenAPI](http://127.0.0.1:8040/docs) · [Running version](http://127.0.0.1:8040/version)
 
 Setup builds the image, runs tests, verifies the split, loads PostgreSQL, installs migrations, refits the fixed configuration, checks the model digest, publishes quote history and probes the API. Repeating setup resets this checkout's disposable database and any locally appended arrivals.
 
@@ -52,6 +52,13 @@ At order acceptance, estimate minutes to the recipient using only contemporaneou
 
 The near tie went to histogram boosting on unrounded MAE. Tuning gained less than our predefined 0.01-minute threshold, so we kept 160 iterations and 31 leaves. Adding history reduced validation error by about 0.23 minute. The strongest confirmation signals were distance, quoted prep and zone history. [Model comparisons](estimator/choice.json) and [the decision rule](docs/selection.md) show the rejected alternatives.
 
+## Supplementary research
+
+Two separate studies tested different synthetic populations. Both are offline. Neither changed the official forecast.
+
+- [Earlier paired trial](docs/research/README.md) · Across 408,000 orders, a robust spline scored 8.2846 minutes versus 8.6117 for the refitted histogram. It required extra history, took longer per request and extrapolated poorly. Check the records with `python research/verify.py`.
+- [Reliability trial](reliability/README.md) · On **another** 408,000 orders, a residual correction saved 0.255 seconds over the spline, below our minimum. An 80% interval covered 79.86% overall but only 76.52% under high demand. Risk estimates failed subgroup checks. No individual probabilities or intervals are served. Check the records with `python reliability/check.py`.
+
 ## What keeps the test independent?
 
 1. Commit `9f4adf9` registered the [seed and split](protocol.json), [fingerprints](seal.json) and [protocol](docs/protocol.md) before any fitting. All 500,000 development orders precede the last 28 days.
@@ -67,7 +74,7 @@ The [festival benchmark](evidence/partitions.json) compares identical flat and m
 
 ### What changed after scoring?
 
-The original API used development history alone. The submitted predictions already included earlier arrivals during the holdout. The service now uses a [materialized view](warehouse/serving.sql) with strictly earlier quote lookups and supports [local batch updates](docs/runbook.md). The frozen model, evaluation, CSV and receipts are unchanged.
+The original API used development history alone. The submitted predictions already included earlier arrivals during the holdout. The service combines a [materialized development snapshot and incremental feed](warehouse/serving.sql) with strictly earlier lookups. [Local updates](docs/runbook.md) advance the watermark and insert events atomically. The frozen model, evaluation, CSV and receipts are unchanged.
 
 **Try a failure case.** Set distance to 100 km. The API accepts the value, but the longest trip in the fitted development rows was 28.74 km. The reviewer now flags this extrapolation risk. It checks [ten numeric inputs](review/support.json) without modifying the estimate.
 
@@ -76,7 +83,7 @@ The original API used development history alone. The submitted predictions alrea
 | Orders with all six SQL inputs equal to replay | 27 / 136,000 | 136,000 / 136,000 |
 | HTTP estimates equal to CSV at six decimals | 5 / 112 | 112 / 112 |
 
-[Measurement plan](review/protocol.md) · [SQL results and plans](review/serving.json) · [HTTP sample](review/parity.py). These checks measure implementation fidelity. They add no new accuracy result.
+[Measurement plan](review/protocol.md) · [SQL results and plans](review/incremental.json) · [HTTP sample](review/parity.py). These checks measure implementation fidelity. They add no new accuracy result.
 
 ## Scope and ownership
 

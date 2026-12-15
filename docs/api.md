@@ -8,7 +8,7 @@ After launch use [interactive OpenAPI](http://127.0.0.1:8040/docs) or [the JSON 
 | GET /evaluation | Published daily and aggregate results, festival day offsets and development permutation measures |
 | GET /health | HTTP 200 with status, model_cutoff and history_cutoff for a loaded model and readable, published history. Otherwise 503 |
 | GET /version | Current Git commit SHA and verified bundle SHA-256 as model_version. Returns 503 when unloaded |
-| POST /predict | One JSON quote. Returns predicted_delivery_minutes from acceptance, model_version, warnings and history |
+| POST /predict | One JSON quote up to 16 KiB. Returns predicted_delivery_minutes from acceptance, model_version, warnings and history. Add ?explain=true for scenarios |
 
 Send the [example](../example.json) with PowerShell.
 
@@ -28,7 +28,13 @@ On the verified bundle this example returns about 37.57 minutes. The estimate is
 | vehicle, active_orders | Both present or both null. Vehicle cycle/motorbike/car. Integer workload 0–10 |
 | rating | Optional 1–5 with up to two decimals, only for an assigned rider |
 
-Omit missing optional readings or send null. Unknown categories, targets and extra fields receive 422 with field locations and messages. Model, history or inference failures return 503. No default estimate hides a failed dependency. Logs give model version, estimate, elapsed milliseconds, missing count and warnings without a request body.
+### One-order comparisons
+
+Use `POST /predict?explain=true` with the same body. Each scenarios entry has a field, its replacement value and change_minutes (modified minus original). Each row holds time and history fixed and changes only distance (−1 km), quoted prep (−5 min) or active orders (−1). A replacement must be observed and stay in its training range. Missing inputs and infeasible reductions are skipped. A stale or out-of-range request gives an empty list. Compare each edit separately. Combined effects can differ, and changing a trip may also change other inputs in practice. These are sensitivity checks, without a causal or probability interpretation.
+
+### Failures and warnings
+
+The server rejects oversized bodies with 413 before JSON parsing. Omit missing optional readings or send null. Unknown categories, targets and extra fields receive 422 with field locations and messages. Model, history, reader-slot timeout or inference failures return 503. A failed database transaction discards its connection. A subsequent request can reconnect. No default estimate hides a failed dependency. Logs give model version, estimate, elapsed milliseconds, missing count and warnings without a request body.
 
 The history object reports complete_before, arrivals_15, arrivals_60, recent_prep, busy_share, usual_prep and merchant_volume. Zone means use observed prep and reported traffic in the last hour. Busy means heavy or gridlocked. Merchant figures cover seven days. Empty averages remain null. Counts include missing readings. All lookbacks exclude the current instant.
 

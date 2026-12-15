@@ -130,6 +130,7 @@ services:
       - ./synth:/app/synth:ro
       - ./docs:/app/docs:ro
       - ./review:/app/review:ro
+      - ./reliability:/app/reliability:ro
       - ./evidence:/app/evidence:ro
       - ./predictions.csv:/app/predictions.csv:ro
       - ./README.md:/app/README.md:ro

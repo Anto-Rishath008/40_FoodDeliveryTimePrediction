@@ -2,7 +2,7 @@
 
 **Start with peak dispatch and kitchen visibility.** On ordinary days 14 in 100 orders arrived more than ten minutes after the estimate. During the simulated festival that rose to 25 in 100, reaching 36 in 100 on May 18. The estimate was short by 4.46 minutes on average during the event. Adding that amount to every quote could overstate easy trips.
 
-Open the [local reviewer](http://127.0.0.1:8040/) and try **Festival evening**. It shows four recent arrivals against 10.7 per 15 minutes earlier in the hour, yet every reported road reading was heavy or gridlocked. Falling order counts alone cannot establish that congestion has cleared. If the history is stale, restore the feed before interpreting demand.
+Open the [local reviewer](http://127.0.0.1:8040/) and try **Festival evening**. It shows four recent arrivals against 10.7 per 15 minutes earlier in the hour, yet every reported road reading was heavy or gridlocked. Falling order counts alone cannot establish that congestion has cleared. In this example the model estimates 4.79 fewer minutes with one fewer rider assignment. That comparison holds all other inputs fixed. If the history is stale, restore the feed before interpreting demand.
 
 ## What drives an estimate?
 

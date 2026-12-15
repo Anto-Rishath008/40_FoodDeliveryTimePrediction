@@ -25,3 +25,9 @@ Codex also performed the independent engineering review, wrote the serving proje
 ## Supplementary research
 
 Codex implemented the additional synthetic comparison and separately replayed the selected recipes under the participant's direction. During the SQL check the first adapter combined a local hour with UTC minutes. Comparing all feature columns exposed the half-hour discrepancy. After converting the entire timestamp to Asia/Kolkata, a fresh check on 136,000 quotes passed. The single-order benchmark included feature construction and showed why the prepared-vector timing alone was insufficient for a release decision. See the [research appendix](docs/research/README.md). The audit describes automated verification, without a separate human reviewer.
+
+## Reliability and serving release
+
+Codex preregistered the [reliability comparison](reliability/PROTOCOL.md), ran the isolated stages and their replay, implemented the incremental service, and measured the [acceptance checks](review/acceptance.md). The first split adapter expected three return values. Its strict check failed before fitting. Discarding the unused fourth metadata object preserved all three serialized files from the first trial. The outcome was reported despite failure of the practical improvement, interval and risk criteria.
+
+A mock scenario test accepted a workload of 1.0 because it compared equal to 1 in Python. The live smoke probe submitted the scenario back to the strict API and received 422. The response now preserves integers. Unit tests verify the type and the real smoke test replays every scenario on all three examples. The first concurrency probe also assumed that the writer status was the last line of buffered output. It now matches the explicit status line and checks both statuses and the observed database states. The live probe used a disposable database. These are automated checks by the same assistant.

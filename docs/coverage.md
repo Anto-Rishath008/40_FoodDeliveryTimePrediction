@@ -15,7 +15,7 @@ Rows map to the five-page Track B brief (B) and common submission guidance (G). 
 | 9 | B1 Level 3 drivers and operations brief | [Permutation check](../evidence/confirm.json), [one page](operations.md) | Verified |
 | 10 | B1–3 appropriate store, schema and partition design | [Design](database.md) | Verified |
 | 11 | B2–3 indexing measurements and actual plans | [Before and after](../evidence/plans.json) | Verified |
-| 12 | B1–3 live features, binding and parity | [All 136,000 SQL rows](../review/serving.json), [time boundaries](../warehouse/checks.py), [HTTP sample](../review/parity.py) | Verified |
+| 12 | B1–3 live features, binding and parity | [All 136,000 SQL rows](../review/incremental.json), [time boundaries](../warehouse/checks.py), [HTTP sample](../review/parity.py) | Verified |
 | 13 | B3 robust service, errors and logs | [API](../api.py), [tests](../tests/test_api.py) | Verified |
 | 14 | B3 docs, health, version and API smoke | [Contract](api.md), [live probes](../smoke.py) | Verified |
 | 15 | B3 secret handling and pinned dependencies | [Example](../.env.example), [pins](../requirements.txt), generated local passwords. History pattern checks have limits | Checked |
@@ -24,15 +24,15 @@ Rows map to the five-page Track B brief (B) and common submission guidance (G). 
 | 18 | B4–5, G14–15 AI disclosure and attribution of recorded work | [AI usage](../AI_USAGE.md), Git history and README. Full-team participation is separate | Documented |
 | 19 | B2 actual additional data-layer instruction | [Proposed adaptation](../warehouse/pressure.sql) measured, official change unknown | Open |
 | 20 | B5 required starter lineage and exact CSV template | Independently created repository. One prediction per key verified. Starter derivation absent and header provisional | Open |
-| 21 | B4–5 track lock, form, deadline and reviewer access | Organizer and participant confirmation needed | Open |
-| 22 | B4–5 genuine commits from all assigned members | Only one confirmed author. Team consolidation unresolved | Open |
+| 21 | B4–5 track lock, form, deadline and reviewer access | Repository correction requested. Organizer confirmation and private access unverified | Open |
+| 22 | B4–5 genuine commits from all assigned members | One Git author. Team consolidation unresolved | Open |
 
 ## Stretch evidence
 
 | Item | Evidence | Status |
 |---|---|---|
 | B2 physical monthly partitions | [Pruning and plans](../evidence/partitions.json) on a disposable 636,000-row projection, [trade-offs](database.md) | Demonstrated |
-| B2 materialized serving | [Projection](../warehouse/serving.sql), [batch update](../warehouse/ingest.py), [measurements](../review/serving.json) | Implemented |
+| B2 materialized serving | [Projection](../warehouse/serving.sql), [batch update](../warehouse/ingest.py), [measurements](../review/incremental.json) | Implemented |
 | B3 app packaging and push CI | [Dockerfile](../Dockerfile), [Compose](../compose.yaml), [workflow](../.github/workflows/check.yml) | Implemented |
 | B3 hosted URL | Local reviewer only. The private repository requires no third-party deployment | Omitted |
 

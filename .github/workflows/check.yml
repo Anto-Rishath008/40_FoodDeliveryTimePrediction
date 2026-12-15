@@ -16,6 +16,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/lint"
           "$RUNNER_TEMP/lint/bin/pip" install --only-binary=:all: ruff==0.14.10
           "$RUNNER_TEMP/lint/bin/ruff" check .
+      - name: Check both supplementary studies without training
+        run: |
+          python3 research/verify.py
+          python3 reliability/check.py
       - name: Check provenance, splits, features, results and HTTP contracts
         run: python3 run.py test
       - name: Regenerate and score the committed CSV against the frozen independent report
