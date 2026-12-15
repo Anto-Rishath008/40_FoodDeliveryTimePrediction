@@ -87,7 +87,7 @@ class History(BaseModel):
 
 class Scenario(BaseModel):
     field: Literal["distance_km", "prep_minutes", "active_orders"]
-    value: float
+    value: int | float
     change_minutes: float
 
 

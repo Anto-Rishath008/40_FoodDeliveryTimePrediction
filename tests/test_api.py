@@ -133,6 +133,9 @@ def test_local_scenarios_change_one_field(service):
     assert result["predicted_delivery_minutes"] == client.post("/predict", json=FULL).json()["predicted_delivery_minutes"]
     assert [d["field"] for d in result["scenarios"]] == ["distance_km", "prep_minutes", "active_orders"]
     assert [d["value"] for d in result["scenarios"]] == [4.1, 9, 0]
+    assert type(result["scenarios"][-1]["value"]) is int
+    for scenario in result["scenarios"]:
+        assert client.post("/predict", json={**FULL, scenario["field"]: scenario["value"]}).status_code == 200
     assert [d["change_minutes"] for d in result["scenarios"]] == pytest.approx([-1,-10,-3])
     for changes in (dict(distance_km=100), dict(accepted_at="2025-06-01T00:00:00Z"),
                     dict(distance_km=.44, active_orders=0, prep_minutes=4)):
