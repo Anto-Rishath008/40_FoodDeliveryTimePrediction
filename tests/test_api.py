@@ -22,10 +22,17 @@ MERCHANT = dict(usual_prep=13., merchant_volume=9)
 
 class Reader:
     def __init__(self):
+        self.closed = False
         self.calls = []
         self.zone = ZONE.copy()
         self.merchant = MERCHANT.copy()
         self.clock = {"complete_before": api.REPLAY_END}
+
+    def transaction(self):
+        return self
+
+    def close(self):
+        self.closed = True
 
     def __enter__(self):
         return self
@@ -221,3 +228,28 @@ def test_model_fails_closed(tmp_path, monkeypatch):
         assert client.get("/version").status_code == 503
         assert client.get("/health").status_code == 503
         assert client.post("/predict", json=FULL).status_code == 503
+
+
+def test_reuse_discard_and_reconnect(service, monkeypatch):
+    client, first, _ = service
+    assert client.get("/health").is_success
+    assert api.app.state.slots.qsize() == 8
+    created = []
+
+    def connect(**kwargs):
+        assert kwargs["autocommit"]
+        created.append(Reader())
+        return created[-1]
+
+    monkeypatch.setattr(api.psycopg, "connect", connect)
+    assert client.get("/health").is_success and not created
+
+    def disconnect(*args):
+        raise api.psycopg.OperationalError("lost connection")
+
+    monkeypatch.setattr(first, "execute", disconnect)
+    response = client.post("/predict", json=FULL)
+    assert response.status_code == 503 and "lost connection" not in response.text
+    assert first.closed and api.app.state.slots.qsize() == 8
+    assert client.post("/predict", json=FULL).is_success and len(created) == 1
+    assert client.get("/health").is_success and len(created) == 1

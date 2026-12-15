@@ -1,5 +1,5 @@
 """Read-only quotes over an atomically refreshed, outcome-free arrival history."""
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -7,6 +7,7 @@ import logging
 import os
 from pathlib import Path
 import pickle
+from queue import Empty, LifoQueue
 import re
 import sys
 from threading import Lock
@@ -130,7 +131,17 @@ async def lifespan(app):
         app.state.bundle, app.state.version = load_model()
     except Exception as exc:
         LOG.error("startup unavailable reason=%s", type(exc).__name__)
-    yield
+    # Each slot is a lazy connection, leased to only one request at a time.
+    slots = app.state.slots = LifoQueue(maxsize=8)
+    for _ in range(slots.maxsize):
+        slots.put_nowait(None)
+    try:
+        yield
+    finally:
+        while not slots.empty():
+            conn = slots.get_nowait()
+            if conn is not None:
+                conn.close()
 
 
 app = FastAPI(title="Delivery time in minutes", lifespan=lifespan,
@@ -201,9 +212,30 @@ async def invalid_request(request, exc):
     })
 
 
+@contextmanager
+def reader_transaction():
+    slots = app.state.slots
+    try:
+        conn = slots.get(timeout=1)
+    except Empty:
+        raise RuntimeError("Reader capacity exhausted") from None
+    try:
+        if conn is None or conn.closed:
+            conn = psycopg.connect(connect_timeout=3, row_factory=dict_row, autocommit=True)
+        with conn.transaction():
+            yield conn
+    except BaseException:
+        if conn is not None:
+            conn.close()
+            conn = None
+        raise
+    finally:
+        slots.put_nowait(conn)
+
+
 def history(quote):
     try:
-        with psycopg.connect(connect_timeout=3, row_factory=dict_row) as conn:
+        with reader_transaction() as conn:
             conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
             conn.execute("SET LOCAL TIME ZONE 'UTC'")
             conn.execute("SET LOCAL statement_timeout = '3s'")
