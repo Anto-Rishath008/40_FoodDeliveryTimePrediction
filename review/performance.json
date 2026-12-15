@@ -1,0 +1,147 @@
+{
+  "baseline": {
+    "version": {
+      "commit_sha": "efd643d61556c230efb3582f825576060fddab86",
+      "model_version": "1a2d165f8f839edd660d2cfe938ea87aa0dc50853da1866d0b7e197973d6fad8"
+    },
+    "http": [
+      {
+        "clients": 1,
+        "n": 224,
+        "median_ms": 46.58,
+        "p95_ms": 62.4,
+        "per_second": 21.44
+      },
+      {
+        "clients": 8,
+        "n": 224,
+        "median_ms": 424.52,
+        "p95_ms": 639.02,
+        "per_second": 17.69
+      }
+    ],
+    "ingest": {
+      "events": 2,
+      "warm_ms": [
+        728.563,
+        855.632,
+        823.483,
+        812.63,
+        811.535
+      ],
+      "median_ms": 812.63
+    }
+  },
+  "one_connection_per_request": {
+    "version": {
+      "commit_sha": "3acba9b6fea43d51b2672c1dc2a95f898560f04e",
+      "model_version": "1a2d165f8f839edd660d2cfe938ea87aa0dc50853da1866d0b7e197973d6fad8"
+    },
+    "http": [
+      {
+        "clients": 1,
+        "n": 224,
+        "median_ms": 30.16,
+        "p95_ms": 64.01,
+        "per_second": 28.46
+      },
+      {
+        "clients": 8,
+        "n": 224,
+        "median_ms": 82.8,
+        "p95_ms": 119.27,
+        "per_second": 93.06
+      }
+    ],
+    "ingest": {
+      "events": 2,
+      "warm_ms": [
+        1.217,
+        1.211,
+        1.024,
+        0.893,
+        0.986
+      ],
+      "median_ms": 1.024
+    }
+  },
+  "reused_connections": {
+    "version": {
+      "commit_sha": "9230365820d54fb33a2bdcc432bcb869b37e40d3",
+      "model_version": "1a2d165f8f839edd660d2cfe938ea87aa0dc50853da1866d0b7e197973d6fad8"
+    },
+    "http": [
+      {
+        "clients": 1,
+        "n": 224,
+        "median_ms": 15.98,
+        "p95_ms": 33.06,
+        "per_second": 56.2
+      },
+      {
+        "clients": 8,
+        "n": 224,
+        "median_ms": 73.69,
+        "p95_ms": 105.0,
+        "per_second": 106.39
+      }
+    ],
+    "ingest": {
+      "events": 2,
+      "warm_ms": [
+        0.963,
+        1.444,
+        1.92,
+        1.604,
+        1.137
+      ],
+      "median_ms": 1.444
+    },
+    "inference": {
+      "bundle": "1a2d165f8f839edd660d2cfe938ea87aa0dc50853da1866d0b7e197973d6fad8",
+      "paths": {
+        "batch_code": {
+          "n": 112,
+          "median_ms": 17.367,
+          "p95_ms": 19.0262
+        },
+        "scalar": {
+          "n": 112,
+          "median_ms": 2.2461,
+          "p95_ms": 2.5296
+        },
+        "scalar_explained": {
+          "n": 112,
+          "median_ms": 2.174,
+          "p95_ms": 2.4926
+        }
+      }
+    }
+  },
+  "concurrency": {
+    "version": "9230365820d54fb33a2bdcc432bcb869b37e40d3",
+    "readers": 4,
+    "writers": [
+      "already applied",
+      "applied"
+    ],
+    "before": [
+      "2025-05-25T18:30:00Z",
+      0,
+      0,
+      21,
+      true
+    ],
+    "after": [
+      "2025-05-25T18:45:00Z",
+      2,
+      2,
+      23,
+      false
+    ],
+    "old_reads": 253,
+    "new_reads": 94,
+    "mixed_or_failed": 0,
+    "unchanged_quotes": 112
+  }
+}

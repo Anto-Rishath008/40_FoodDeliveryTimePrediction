@@ -55,6 +55,31 @@ def test_published_risk_counts():
     assert plans["lookup_parity"]["public"]["mismatches"] == 135973
 
 
+def test_recorded_serving_gates():
+    report = json.loads((ROOT / "review/performance.json").read_text())
+    base, final = report["baseline"], report["reused_connections"]
+    assert base["version"]["model_version"] == final["version"]["model_version"] == evidence("receipt")["bundle"]
+    for workers, old, new in zip((1, 8), base["http"], final["http"], strict=True):
+        assert old["clients"] == new["clients"] == workers and old["n"] == new["n"] == 224
+        assert new["p95_ms"] < old["p95_ms"] and new["per_second"] >= old["per_second"]
+    for record in (base, final):
+        assert record["ingest"]["median_ms"] == sorted(record["ingest"]["warm_ms"])[2]
+    assert final["ingest"]["median_ms"] < base["ingest"]["median_ms"]
+    paths = final["inference"]["paths"]
+    assert paths["scalar"]["median_ms"] < paths["batch_code"]["median_ms"]
+    race = report["concurrency"]
+    assert race["version"] == final["version"]["commit_sha"]
+    assert race["writers"] == ["already applied", "applied"] and race["mixed_or_failed"] == 0
+    assert race["old_reads"] > 0 and race["new_reads"] > 0 and race["unchanged_quotes"] == 112
+    plans = json.loads((ROOT / "review/incremental.json").read_text())
+    assert plans["lookup_parity"]["serving"] == {"rows": 136000, "mismatches": 0}
+    for key in ("zone", "merchant"):
+        for branch in ("base", "feed"):
+            name = branch + "_" + key
+            assert name in json.dumps(plans["after"][key]["median_plan"])
+            assert name not in json.dumps(plans["before"][key]["median_plan"])
+
+
 if __name__ == "__main__":
     test_documents()
     test_consistency()
