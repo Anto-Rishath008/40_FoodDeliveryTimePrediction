@@ -73,6 +73,7 @@ def test_live_parity_and_logging(service, caplog):
         response = client.post("/predict", json=FULL)
     assert response.status_code == 200
     assert response.json() == dict(predicted_delivery_minutes=35.4, model_version=VERSION, warnings=[],
+                                   outside_fit_range={},
                                    history=dict(**ZONE, **MERCHANT, complete_before=api.REPLAY_END.isoformat()))
     assert "minutes=35.40" in caplog.text and "merchant_id" not in caplog.text
     assert "REPEATABLE READ, READ ONLY" in reader.calls[0][0]
@@ -83,6 +84,17 @@ def test_live_parity_and_logging(service, caplog):
     expected = matrix(pd.DataFrame([{**FULL, **ZONE, **MERCHANT, "accepted_at": api.CUTOFF}]))
     pd.testing.assert_frame_equal(tree.frame, expected)
     assert response.json() == client.post("/predict", json=FULL).json()
+
+
+def test_quote_and_history_outliers_reach_tree_unchanged(service):
+    client, reader, tree = service
+    reader.zone.update(arrivals_15=52, arrivals_60=160)
+    result = client.post("/predict", json=dict(FULL, distance_km=100, prep_minutes=1)).json()
+    assert result["warnings"] == ["outside_fit_range"]
+    assert result["outside_fit_range"] == {"distance_km": [.43, 28.74], "prep_minutes": [4, 42.9],
+                                           "arrivals_15": [0, 51], "arrivals_60": [0, 159]}
+    assert tree.frame.iloc[0][list(result["outside_fit_range"])].to_list() == [100, 1, 52, 160]
+    assert result["predicted_delivery_minutes"] == 35.4
 
 
 def test_cold_start_and_stale_data(service):
@@ -154,7 +166,8 @@ def test_dependency_failure_is_sanitized(service, monkeypatch):
 def test_model_fails_closed(tmp_path, monkeypatch):
     payload = tmp_path / "bundle.pkl"
     receipt = tmp_path / "refit.json"
-    receipt.write_text(json.dumps({"sha256": hashlib.sha256(b"original").hexdigest()}))
+    metadata = json.loads(api.RECEIPT.read_text())
+    receipt.write_text(json.dumps({**metadata, "sha256": hashlib.sha256(b"original").hexdigest()}))
     payload.write_bytes(b"tampered")
     monkeypatch.setenv("COMMIT_SHA", SHA)
     monkeypatch.setattr(api, "BUNDLE", payload)

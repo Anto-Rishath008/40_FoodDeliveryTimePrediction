@@ -39,5 +39,8 @@ The history object reports complete_before, arrivals_15, arrivals_60, recent_pre
 | stale_history | Request is later than complete_before. Events at the exact request instant are always excluded, so equality is safe |
 | outside_evaluation | History covers the request, but it is at or after May 26, 2025 at 00:00 IST, beyond the scored dates |
 | missing_snapshots, cold_zone, cold_merchant | An optional reading is absent, the zone has no recent orders or the merchant has no recent orders |
+| outside_fit_range | At least one measured input falls outside the minimum and maximum seen in the fitted development rows. The response field of the same name maps each flagged input to [min, max] and is empty otherwise |
+
+**Why range checks matter.** With the example quote, 32 km and 100 km both produce 75.75 minutes. A tree can route both to the same leaves. The [observed bounds](../review/support.json) cover distance, quoted prep, rating, workload and all six SQL history features. Missing readings are skipped. No value is clipped and no warning enters the predictor. These marginal ranges cannot detect unfamiliar combinations or certify accuracy. After a full launch, run `python review/support.py` to [recompute the bounds](../review/support.py) from the hash-checked development export, omitting 24 pending rows. No holdout rows are used.
 
 Initial history covers arrivals strictly before May 26 at 00:00 IST. Only the [local ingestion command](runbook.md) advances it. The endpoint never stores a quote. A stale estimate is diagnostic only. The reviewer shows observed rates from the original report. No individual risk probability or upper bound is available.

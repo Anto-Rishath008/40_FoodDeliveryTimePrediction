@@ -22,3 +22,6 @@ ui/*
 !ui/style.css
 !ui/cases.json
 !ui/app.js
+!review/
+review/*
+!review/support.json

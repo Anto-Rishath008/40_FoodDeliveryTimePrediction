@@ -34,6 +34,7 @@ CFG = json.loads((ROOT / "protocol.json").read_text())
 START = datetime.fromisoformat(CFG["day_zero_ist"]).replace(tzinfo=IST)
 CUTOFF = START + timedelta(days=CFG["dev_days"])
 REPLAY_END = START + timedelta(days=CFG["end_day"])
+SUPPORT = json.loads((ROOT / "review/support.json").read_text())
 
 
 class Quote(BaseModel):
@@ -84,11 +85,23 @@ class Estimate(BaseModel):
     model_version: str
     warnings: list[str]
     history: History
+    outside_fit_range: dict[str, tuple[float, float]] = Field(
+        description="Training [minimum, maximum] for each observed input outside its fitted range.")
+
+
+def outside_fit_range(values):
+    """Diagnostic only. Do not impute, clip or change the frozen features."""
+    return {key: bounds for key, bounds in SUPPORT["limits"].items()
+            if values[key] is not None and not bounds[0] <= float(values[key]) <= bounds[1]}
 
 
 def load_model():
     """Trust only the bundle whose exact bytes match the packaged refit receipt."""
-    version = json.loads(RECEIPT.read_text())["sha256"]
+    receipt = json.loads(RECEIPT.read_text())
+    if (SUPPORT["input_sha256"] != receipt["input_sha256"]
+            or SUPPORT["eligible_rows"] != receipt["counts"]["train"]):
+        raise ValueError("Mismatched development profile")
+    version = receipt["sha256"]
     payload = BUNDLE.read_bytes()
     if hashlib.sha256(payload).hexdigest() != version:
         raise ValueError("Unexpected bundle digest")
@@ -212,7 +225,11 @@ def predict(quote: Quote) -> Estimate:
     if not prior["merchant_volume"]:
         warnings.append("cold_merchant")
     try:
-        frame = pd.DataFrame([{**fields, **{k: v for k, v in prior.items() if k != "complete_before"}}])
+        inputs = {**fields, **{k: v for k, v in prior.items() if k != "complete_before"}}
+        outside = outside_fit_range(inputs)
+        if outside:
+            warnings.append("outside_fit_range")
+        frame = pd.DataFrame([inputs])
         minutes = float(selected(app.state.bundle, frame)[0])
     except Exception as exc:
         LOG.error("inference unavailable reason=%s", type(exc).__name__)
@@ -220,4 +237,4 @@ def predict(quote: Quote) -> Estimate:
     LOG.info("quote model=%s minutes=%.2f missing=%d warnings=%s elapsed_ms=%.2f",
              app.state.version, minutes, missing, warnings, 1000 * (perf_counter() - start))
     return Estimate(predicted_delivery_minutes=minutes, model_version=app.state.version, warnings=warnings,
-                    history=History(**prior))
+                    history=History(**prior), outside_fit_range=outside)

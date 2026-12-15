@@ -33,6 +33,10 @@ if __name__ == "__main__":
     assert value == request("/predict", example)
     minutes = value["predicted_delivery_minutes"]
     assert math.isfinite(minutes) and minutes > 0
+    assert not value["outside_fit_range"]
+    extreme = request("/predict", {**example, "distance_km": 100, "active_orders": 10})
+    assert "outside_fit_range" in extreme["warnings"]
+    assert extreme["outside_fit_range"] == {"distance_km": [.43, 28.74], "active_orders": [0, 4]}
     try:
         request("/predict", {**example, "distance_km": -1})
     except HTTPError as e:

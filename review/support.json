@@ -1,0 +1,46 @@
+{
+  "eligible_rows": 499976,
+  "limits": {
+    "distance_km": [
+      0.43,
+      28.74
+    ],
+    "prep_minutes": [
+      4.0,
+      42.9
+    ],
+    "rating": [
+      2.76,
+      5.0
+    ],
+    "active_orders": [
+      0.0,
+      4.0
+    ],
+    "arrivals_15": [
+      0.0,
+      51.0
+    ],
+    "arrivals_60": [
+      0.0,
+      159.0
+    ],
+    "recent_prep": [
+      4.0,
+      34.7
+    ],
+    "busy_share": [
+      0.0,
+      1.0
+    ],
+    "usual_prep": [
+      4.0,
+      34.1
+    ],
+    "merchant_volume": [
+      0.0,
+      81.0
+    ]
+  },
+  "input_sha256": "e9cb96495b826d7b373bc8d0ce65caa0c4c897982ae7a4f611c9f3b5833e302f"
+}

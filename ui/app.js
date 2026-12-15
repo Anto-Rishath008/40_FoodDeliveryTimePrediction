@@ -91,7 +91,15 @@ function display(result, reset) {
     el("history").append(dt, dd);
   }
   el("until").textContent = "Arrivals complete before " + local(h.complete_before).replace("T", " ") + " IST.";
+  const labels = {distance_km:"distance (km)", prep_minutes:"prep (min)", rating:"rating",
+    active_orders:"active orders", arrivals_15:"15-min arrivals", arrivals_60:"hourly arrivals",
+    recent_prep:"zone prep (min)", busy_share:"busy share", usual_prep:"merchant prep (min)",
+    merchant_volume:"merchant orders"};
+  const limits = Object.entries(result.outside_fit_range).map(([key, [lo, hi]]) =>
+    (labels[key] || key) + " " + lo + "–" + hi).join(", ");
   const notes = {
+    outside_fit_range: "Check before quoting. Inputs fall outside the observed training ranges for " +
+      limits + ". The estimate may stop changing at extremes.",
     festival_shift: "Festival conditions. In the sealed festival week, " + pct(score.festival.under_by_over_10) +
       " arrived over ten minutes late. Review demand before promising a time.",
     missing_snapshots: "Some inputs are missing. Confirm the quote and rider assignment.",

@@ -18,4 +18,6 @@ A final read-only review found that the host runner promised Python 3.10 but use
 
 ## Post-score review
 
+Codex also probed valid but extreme inputs using the example quote. The same ETA appeared at 32 km and 100 km without a warning. The added diagnostic uses observed ranges from the original fit export. Tests check both boundaries, missing readings and that the estimator still receives the unmodified inputs.
+
 Codex also performed the independent engineering review, wrote the serving projection, local UI and checks, and updated the documentation. The earlier API had passed a small development sample while omitting subsequent arrivals available to the batch replay. The fixed time-based HTTP sample exposed 107 differences in 112 estimates. The replacement matched all 112. During integration the agent passed a directory to a guard expecting files. The service refused to launch. The guard now checks the four UI files individually. Browser checks covered desktop and mobile, edited inputs and all three examples. No new predictions replaced the submission. These automated checks do not imply independent human verification or additional team authors.

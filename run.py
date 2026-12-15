@@ -182,7 +182,7 @@ def serve():
     frozen()
     committed("api.py", "compose.yaml", "Dockerfile", ".dockerignore", "smoke.py", "example.json",
               "warehouse/live_merchant.sql", "warehouse/live_zone.sql", "review/parity.py",
-              "ui/index.html", "ui/style.css", "ui/app.js", "ui/cases.json")
+              "ui/index.html", "ui/style.css", "ui/app.js", "ui/cases.json", "review/support.json")
     compose("up", "-d", "--build", "--wait", "api")
     compose("exec", "-T", "api", "python", "/app/smoke.py")
 

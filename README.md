@@ -10,6 +10,8 @@ Track B · **8.589 minutes sealed MAE** on 136,000 synthetic orders. The trainin
 
 [Predictions](predictions.csv) · [Evaluation and error analysis](docs/evaluation.md) · [Operations brief](docs/operations.md) · [Requirements](docs/coverage.md)
 
+**From test to service.** The [live SQL checks](review/serving.json) matched all six history features on **136,000/136,000 orders**. The [HTTP sample](review/parity.py) matched **112/112** submitted estimates at six decimals. Run `python run.py` for the [local reviewer](http://127.0.0.1:8040/), or `python run.py verify` to repeat both checks.
+
 **Check the score first.** In a full Git clone with Python 3.10+ and Docker Compose v2 (Linux containers), run `python run.py judge`. This regenerates the sealed data and scores the committed CSV without training or PostgreSQL. For a Git-only provenance check with Python, run `python run.py audit`.
 
 ![Daily MAE in minutes, April 28 to May 25. All three lines peak on May 18. The model stays below both baselines.](docs/daily.png)
@@ -64,6 +66,8 @@ The [festival benchmark](evidence/partitions.json) compares identical flat and m
 ### What changed after scoring?
 
 The original API used development history alone. The submitted predictions already included earlier arrivals during the holdout. The service now uses a [materialized view](warehouse/serving.sql) with strictly earlier quote lookups and supports [local batch updates](docs/runbook.md). The frozen model, evaluation, CSV and receipts are unchanged.
+
+**Try a failure case.** Set distance to 100 km. The API accepts the value, but the longest trip in the fitted development rows was 28.74 km. The reviewer now flags this extrapolation risk. It checks [ten numeric inputs](review/support.json) without modifying the estimate.
 
 | Serving agreement | At 7d10856 | Updated |
 |---|---:|---:|
