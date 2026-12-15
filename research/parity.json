@@ -1,0 +1,37 @@
+{
+  "dev": "6050f4979a09c1ce94e6239642380cc718be877d0cf7b3fd0167ee29269e37b8",
+  "sql": "e9cb96495b826d7b373bc8d0ce65caa0c4c897982ae7a4f611c9f3b5833e302f",
+  "rows": 500000,
+  "ties": 23800,
+  "mismatches": {
+    "arrivals_15": 0,
+    "arrivals_60": 0,
+    "recent_prep": 0,
+    "busy_share": 0,
+    "usual_prep": 0,
+    "merchant_volume": 0
+  },
+  "folds": {
+    "56": {
+      "train": 248480,
+      "pending": 24,
+      "validation": 64807
+    },
+    "70": {
+      "train": 313275,
+      "pending": 36,
+      "validation": 63361
+    },
+    "84": {
+      "train": 376635,
+      "pending": 37,
+      "validation": 62734
+    },
+    "98": {
+      "train": 439389,
+      "pending": 17,
+      "validation": 60594
+    }
+  },
+  "elapsed": 0.751044799995725
+}
