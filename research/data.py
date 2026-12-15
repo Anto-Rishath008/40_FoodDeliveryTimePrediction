@@ -11,9 +11,9 @@ sys.path.insert(0, str(ROOT / "estimator"))
 for key in ("MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ[key] = "8"
 
-import numpy as np
-import pandas as pd
-from features import matrix, HISTORY
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from features import matrix, HISTORY  # noqa: E402
 
 PARENT = "6c6f8fa1f921a1a945eeaf0744518a0820daa17d"
 DEV_SHA = "6050f4979a09c1ce94e6239642380cc718be877d0cf7b3fd0167ee29269e37b8"

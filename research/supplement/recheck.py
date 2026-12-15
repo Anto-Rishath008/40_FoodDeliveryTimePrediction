@@ -9,11 +9,11 @@ from time import perf_counter
 ROOT = Path(__file__).resolve().parents[2]
 LAB = ROOT/"research"
 sys.path[:0] = [str(LAB), str(ROOT/"synth"), str(ROOT)]
-from data import FIELDS, TARGET, baseline_features, read, sha, dump
+from data import FIELDS, TARGET, baseline_features, read, sha, dump  # noqa: E402
 
-import numpy as np
-import pandas as pd
-import psutil
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import psutil  # noqa: E402
 
 OUT = ROOT/".work"/"independent"
 PARENT = "6c6f8fa1f921a1a945eeaf0744518a0820daa17d"

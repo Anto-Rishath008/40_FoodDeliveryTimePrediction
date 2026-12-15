@@ -10,6 +10,8 @@ Track B · **8.589 minutes sealed MAE** on 136,000 synthetic orders. The trainin
 
 [Predictions](predictions.csv) · [Evaluation and error analysis](docs/evaluation.md) · [Operations brief](docs/operations.md) · [Requirements](docs/coverage.md)
 
+**Supplementary research** · The official score remains **8.589 minutes**. On three separate synthetic populations, the refitted production recipe scored **8.6117** and a robust spline scored **8.2846** minutes MAE. The spline needed extra history, took longer per request and extrapolated poorly. [Review the paired comparison, release decision and reproducible evidence](docs/research/README.md). Run `python research/verify.py` to check the records without training.
+
 **From test to service.** The [live SQL checks](review/serving.json) matched all six history features on **136,000/136,000 orders**. The [HTTP sample](review/parity.py) matched **112/112** submitted estimates at six decimals. Run `python run.py` for the [local reviewer](http://127.0.0.1:8040/), or `python run.py verify` to repeat both checks.
 
 **Check the score first.** In a full Git clone with Python 3.10+ and Docker Compose v2 (Linux containers), run `python run.py judge`. This regenerates the sealed data and scores the committed CSV without training or PostgreSQL. For a Git-only provenance check with Python, run `python run.py audit`.
