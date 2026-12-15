@@ -1,0 +1,68 @@
+{
+  "costs": [
+    {
+      "trial": 1,
+      "mature": 499978,
+      "baseline_features_s": 0.9886507999981404,
+      "release": {
+        "train_s": 5.636927600004128,
+        "batch_s": 0.30573050000384683
+      },
+      "additional_features_s": 2.9566644999940763,
+      "spline_relative": {
+        "train_s": 6.826974599993264,
+        "batch_s": 0.06719539999903645
+      },
+      "forecast_hash_exact": true,
+      "peak_working_set_mib": 4306.5
+    },
+    {
+      "trial": 2,
+      "mature": 499979,
+      "baseline_features_s": 0.9602812000011909,
+      "release": {
+        "train_s": 6.259315600000264,
+        "batch_s": 0.24415399999998044
+      },
+      "additional_features_s": 2.0796457000033115,
+      "spline_relative": {
+        "train_s": 5.190810000000056,
+        "batch_s": 0.05414250000467291
+      },
+      "forecast_hash_exact": true,
+      "peak_working_set_mib": 4303.4
+    },
+    {
+      "trial": 3,
+      "mature": 499959,
+      "baseline_features_s": 0.8262281999996048,
+      "release": {
+        "train_s": 6.975217199993494,
+        "batch_s": 0.44982890000392217
+      },
+      "additional_features_s": 2.049407300000894,
+      "spline_relative": {
+        "train_s": 5.440010500002245,
+        "batch_s": 0.05829630000516772
+      },
+      "forecast_hash_exact": true,
+      "peak_working_set_mib": 4305.6
+    }
+  ],
+  "pooled_mae": [
+    8.611687153627885,
+    8.2845848575113
+  ],
+  "paired_ci": [
+    0.10026401387612194,
+    0.5510968827049556
+  ],
+  "omit_one_world_savings": [
+    0.32134109060645577,
+    0.40916040382439367,
+    0.25080539391890744
+  ],
+  "weekly_wins": 12,
+  "fraction_saving_festival": 0.8117009510217945,
+  "exact_forecast_files": 3
+}

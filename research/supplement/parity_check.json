@@ -1,0 +1,22 @@
+{
+  "server": "17.5",
+  "state": {
+    "seconds": 14.470544799994968,
+    "mib": {
+      "orders": 118.6875,
+      "state": 133.546875
+    }
+  },
+  "sql_s": 32.31008170000132,
+  "rows": 136000,
+  "columns": 196,
+  "max_feature_diff": 2.384185791015625e-07,
+  "features_above_1e_5": 0,
+  "max_prediction_diff": 8.475240065308753e-09,
+  "predictions_above_1e_5": 0,
+  "tie_rows": 14938,
+  "columns_with_roundoff": [
+    "prior_prep",
+    "now_prep"
+  ]
+}

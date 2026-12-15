@@ -1,0 +1,22 @@
+{
+  "unique_files": 50,
+  "distinct_validation_rows": 251496,
+  "max_mae_diff": 0.0,
+  "sql_join_rows": 500000,
+  "pending_sql_labels": 24,
+  "mature_only_mae": {
+    "base_l1": 7.42273042929013,
+    "base_l2": 7.449806050325714,
+    "context_l1": 7.402984746581053,
+    "lag_l1": 7.3947560252899285,
+    "median": 13.192280412928676,
+    "mix_equal": 7.342649236439154,
+    "net_full": 7.350535399419919,
+    "net_scale": 7.346596019538714,
+    "release": 7.43474898450808,
+    "spline": 7.354950284541296,
+    "spline_relative": 7.343523118036328
+  },
+  "complete_runs": 11,
+  "screen_records": 9
+}
