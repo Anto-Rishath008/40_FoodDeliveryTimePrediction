@@ -1,0 +1,35 @@
+[
+  {
+    "seed": 266961244,
+    "train": "8de3c71d4826eaaf1de94138a513a85629affdd3fbea0c235ec87ba36966ccfc",
+    "quotes": "df78142b6e0d6b8228019b7827ccfcd6f9e5a98e04a8f07a4536bba3f55847fb",
+    "truth": "8f709e11b04fae3fbf1ef6e1babbf4b9c04b7be684cdba867c9575845abcb65d",
+    "counts": {
+      "fit": 437254,
+      "calibration": 62698,
+      "pending": 48
+    }
+  },
+  {
+    "seed": 2392776601,
+    "train": "0910c83d1320573b455b801c130aba71089e6aea4151e8b581961ff114fe74ae",
+    "quotes": "de9e91bb6a8ef21db73ae81e80a2259a1f8d2b64f2295ece452d9da5863b46d6",
+    "truth": "e33a5d209ab865bb1c097057adf65ff2613e9b479e85ad8aec37d7577ff7304a",
+    "counts": {
+      "fit": 436727,
+      "calibration": 63202,
+      "pending": 71
+    }
+  },
+  {
+    "seed": 3326035594,
+    "train": "507ebca7de0447144e688113d2828d664b3d811de3e5a75a95d255306c7c328c",
+    "quotes": "3bb846ddac61dd86d4af6275b25e290f2ebccc84e3fe66ce7d147042718b1166",
+    "truth": "d0d12d0739f12a15dc7f0cb08988b66aae329e3ffe487082178e4e4b109d3ebb",
+    "counts": {
+      "fit": 435736,
+      "calibration": 64214,
+      "pending": 50
+    }
+  }
+]
