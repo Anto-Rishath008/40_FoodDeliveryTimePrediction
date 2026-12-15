@@ -21,6 +21,13 @@ if __name__ == "__main__":
     assert request("/evaluation")["score"]["overall"]["n"] == 136000
     for case in request("/ui/cases.json"):
         prediction = request("/predict", case["quote"])
+        details = request("/predict?explain=true", case["quote"])
+        assert details["predicted_delivery_minutes"] == prediction["predicted_delivery_minutes"]
+        assert details["scenarios"]
+        for scenario in details["scenarios"]:
+            separate = request("/predict", {**case["quote"], scenario["field"]: scenario["value"]})
+            assert math.isclose(separate["predicted_delivery_minutes"],
+                                prediction["predicted_delivery_minutes"] + scenario["change_minutes"])
         assert "stale_history" not in prediction["warnings"]
         assert "complete_before" in prediction["history"]
     assert request("/health")["status"] == "ok"

@@ -187,6 +187,14 @@ def serve():
     compose("exec", "-T", "api", "python", "/app/smoke.py")
 
 
+def check_encoding():
+    committed("review/encoding.py")
+    compose("run", "--rm", "--no-deps", "-T",
+            "-v", f"{ROOT / 'review/encoding.py'}:/app/encoding.py:ro",
+            "-v", f"{WORK / 'features/replay.csv'}:/snapshot.csv:ro",
+            "api", "python", "encoding.py", json.loads(Path("evidence/receipt.json").read_text())["replay"])
+
+
 def check_http():
     from review.parity import compare
     port = published_port()
@@ -232,6 +240,7 @@ def full(task):
         job("publication", "python", "warehouse/serve_history.py", "verify" if testing else "install")
         serve()
         if testing:
+            check_encoding()
             check_http()
 
 

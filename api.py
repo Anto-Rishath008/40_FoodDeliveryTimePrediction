@@ -9,13 +9,16 @@ from pathlib import Path
 import pickle
 import re
 import sys
+from threading import Lock
 from time import perf_counter
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+import numpy as np
 import pandas as pd
 import psycopg
 from psycopg.rows import dict_row
@@ -23,7 +26,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "estimator"))
-from refit import selected  # noqa: E402
+from features import DOMAINS, HISTORY, NUM  # noqa: E402
 
 LOG = logging.getLogger("uvicorn.error")
 BUNDLE = Path("/models/bundle.pkl")
@@ -35,6 +38,8 @@ START = datetime.fromisoformat(CFG["day_zero_ist"]).replace(tzinfo=IST)
 CUTOFF = START + timedelta(days=CFG["dev_days"])
 REPLAY_END = START + timedelta(days=CFG["end_day"])
 SUPPORT = json.loads((ROOT / "review/support.json").read_text())
+LOCAL = ZoneInfo("Asia/Kolkata")
+PREDICT_LOCK = Lock()
 
 
 class Quote(BaseModel):
@@ -80,11 +85,18 @@ class History(BaseModel):
     merchant_volume: int
 
 
+class Scenario(BaseModel):
+    field: Literal["distance_km", "prep_minutes", "active_orders"]
+    value: float
+    change_minutes: float
+
+
 class Estimate(BaseModel):
     predicted_delivery_minutes: float = Field(gt=0)
     model_version: str
     warnings: list[str]
     history: History
+    scenarios: list[Scenario] = Field(default_factory=list, description="One input changed per comparison")
     outside_fit_range: dict[str, tuple[float, float]] = Field(
         description="Training [minimum, maximum] for each observed input outside its fitted range.")
 
@@ -126,6 +138,41 @@ app = FastAPI(title="Delivery time in minutes", lifespan=lifespan,
 app.mount("/ui", StaticFiles(directory=ROOT / "ui"), name="ui")
 
 
+class QuoteLimit:
+    """Cap the actual body before JSON parsing, including streamed requests."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "POST":
+            return await self.app(scope, receive, send)
+        body = bytearray()
+        while True:
+            msg = await receive()
+            if msg["type"] == "http.disconnect":
+                return
+            if len(body) + len(msg["body"]) > 16384:
+                return await JSONResponse({"detail": "Quote exceeds 16 KiB"}, 413)(scope, receive, send)
+            body.extend(msg["body"])
+            if not msg.get("more_body"):
+                break
+
+        sent = False
+
+        async def bounded():
+            nonlocal sent
+            if sent:
+                return await receive()
+            sent = True
+            return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+        await self.app(scope, bounded, send)
+
+
+app.add_middleware(QuoteLimit)
+
+
 @app.get("/", include_in_schema=False)
 def reviewer():
     return FileResponse(ROOT / "ui/index.html", headers={
@@ -149,7 +196,8 @@ async def invalid_request(request, exc):
     # Avoid echoing submitted fields and non-serializable numbers in error responses.
     LOG.info("request rejected status=422")
     return JSONResponse(status_code=422, content={
-        "detail": [{"loc": err["loc"], "msg": err["msg"]} for err in exc.errors()]
+        "detail": [{"loc": ["body"] if err["type"] == "extra_forbidden" else err["loc"],
+                    "msg": err["msg"]} for err in exc.errors()[:10]]
     })
 
 
@@ -160,7 +208,6 @@ def history(quote):
             conn.execute("SET LOCAL TIME ZONE 'UTC'")
             conn.execute("SET LOCAL statement_timeout = '3s'")
             conn.execute("SET LOCAL search_path TO pg_catalog, serving, pg_temp")
-            conn.execute("LOCK TABLE serving.clock IN ACCESS SHARE MODE")
             clock = conn.execute("SELECT complete_before FROM serving.clock").fetchone()
             if not clock or clock["complete_before"] < REPLAY_END:
                 raise RuntimeError("History not published")
@@ -195,10 +242,49 @@ def health():
     return {"status": "ok", "history_cutoff": history(None)["complete_before"], "model_cutoff": CUTOFF}
 
 
-@app.post("/predict", responses={503: {"description": "Model, inference or database unavailable"}})
-def predict(quote: Quote) -> Estimate:
+def encode(inputs):
+    """Scalar equivalent of features.matrix(..., 'all') for validated snapshots."""
+    local = inputs["accepted_at"].astimezone(LOCAL)
+    row = {key: inputs[key] for key in NUM}
+    for key, values in DOMAINS.items():
+        row.update({f"{key}_{v}": float(inputs[key] == v) for v in values})
+    row.update({f"zone_{z}": float(inputs["zone"] == z) for z in range(12)})
+    row.update(hour=local.hour, weekday=local.weekday(), weekend=int(local.weekday() >= 5),
+               peak=int(local.hour in (12, 13, 14, 18, 19, 20, 21)))
+    row.update({key: inputs[key] for key in HISTORY})
+    return row
+
+
+def infer(bundle, inputs, explain):
+    row = encode(inputs)
+    if bundle["features"] != "all" or list(row) != bundle["columns"]:
+        raise ValueError("Serving feature drift")
+    variants = []
+    if explain:
+        for key, step in (("distance_km", 1), ("prep_minutes", 5), ("active_orders", 1)):
+            if inputs[key] is not None:
+                value = round(inputs[key]-step, 2)
+                if value >= SUPPORT["limits"][key][0]:
+                    variants.append((key, value))
+    rows = [row] + [{**row, key: value} for key, value in variants]
+    frame = pd.DataFrame(rows, dtype=float)
+    # Avoid interleaving many tiny tree calls across request threads on a single CPU worker.
+    with PREDICT_LOCK:
+        times = bundle["tree"].predict(frame).clip(.01)
+    if len(times) != len(rows) or not np.isfinite(times).all():
+        raise ValueError("Invalid estimate")
+    return float(times[0]), [Scenario(field=k, value=v, change_minutes=float(t-times[0]))
+                             for (k, v), t in zip(variants, times[1:], strict=True)]
+
+
+@app.post("/predict", response_model_exclude_unset=True,
+          responses={413: {"description": "Quote exceeds 16 KiB"},
+                     503: {"description": "Model, inference or database unavailable"}})
+def predict(quote: Quote, explain: bool = False) -> Estimate:
     """Minutes from acceptance to handoff. Historical replay uses in-sample model weights.
     Quotes after the arrival watermark have incomplete history. No requests are persisted.
+    Optional scenarios measure model sensitivity at the same snapshot. Stale or out-of-range
+    quotes return no scenarios.
     """
     start = perf_counter()
     version()
@@ -229,12 +315,12 @@ def predict(quote: Quote) -> Estimate:
         outside = outside_fit_range(inputs)
         if outside:
             warnings.append("outside_fit_range")
-        frame = pd.DataFrame([inputs])
-        minutes = float(selected(app.state.bundle, frame)[0])
+        minutes, scenarios = infer(app.state.bundle, inputs, explain and not outside and "stale_history" not in warnings)
     except Exception as exc:
         LOG.error("inference unavailable reason=%s", type(exc).__name__)
         raise HTTPException(503, "Inference unavailable. Check model and feature compatibility.") from None
     LOG.info("quote model=%s minutes=%.2f missing=%d warnings=%s elapsed_ms=%.2f",
              app.state.version, minutes, missing, warnings, 1000 * (perf_counter() - start))
     return Estimate(predicted_delivery_minutes=minutes, model_version=app.state.version, warnings=warnings,
-                    history=History(**prior), outside_fit_range=outside)
+                    history=History(**prior), outside_fit_range=outside,
+                    **({"scenarios": scenarios} if explain else {}))

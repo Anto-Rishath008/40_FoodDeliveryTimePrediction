@@ -13,11 +13,13 @@ CREATE TABLE serving.clock (
     complete_before timestamptz NOT NULL CHECK (isfinite(complete_before)),
     last_batch text
 );
-CREATE MATERIALIZED VIEW serving.orders AS
-    SELECT accepted_at, zone, merchant_id, prep_minutes, traffic FROM public.orders
+-- Only the development projection is immutable. New arrivals are visible on commit.
+CREATE MATERIALIZED VIEW serving.base AS
+    SELECT accepted_at, zone, merchant_id, prep_minutes, traffic FROM public.orders;
+CREATE VIEW serving.orders AS
+    SELECT accepted_at, zone, merchant_id, prep_minutes, traffic FROM serving.base
     UNION ALL
-    SELECT accepted_at, zone, merchant_id, prep_minutes, traffic FROM serving.feed
-    WITH NO DATA;
+    SELECT accepted_at, zone, merchant_id, prep_minutes, traffic FROM serving.feed;
 GRANT USAGE ON SCHEMA serving TO eta_reader;
 GRANT SELECT ON serving.orders TO eta_reader;
 GRANT SELECT ON serving.clock TO eta_reader;

@@ -53,9 +53,15 @@
           <small id="until"></small>
         </div>
         <div id="notice" class="card caution" hidden></div>
+        <section id="sensitivity" class="card" hidden>
+          <h2>What changes this estimate?</h2>
+          <p class="note">One change at a time, with the same history. Each value is the difference from the current estimate.</p>
+          <dl id="variations"></dl>
+          <small>These comparisons describe the model. Actual time savings are unknown.</small>
+        </section>
       </div>
     </div>
-    <p class="note">Each request is read-only. Changes show how the model responds to inputs. They cannot establish the effect of dispatch decisions.</p>
+    <p class="note">Each request is read-only. The estimate is for a completed delivery. Interruptions and cancellations are outside this model.</p>
   </section>
   <section id="results" hidden>
     <h1>Sealed evaluation</h1>

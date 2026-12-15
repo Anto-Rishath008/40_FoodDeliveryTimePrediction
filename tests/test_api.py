@@ -47,7 +47,7 @@ class Reader:
 class Tree:
     def predict(self, frame):
         self.frame = frame
-        return np.array([35.4])
+        return np.full(len(frame), 35.4)
 
 
 @pytest.fixture
@@ -82,7 +82,7 @@ def test_live_parity_and_logging(service, caplog):
     for _, params in reader.calls[-2:]:
         assert params == dict(at=api.CUTOFF, zone=2, merchant_id=225)
     expected = matrix(pd.DataFrame([{**FULL, **ZONE, **MERCHANT, "accepted_at": api.CUTOFF}]))
-    pd.testing.assert_frame_equal(tree.frame, expected)
+    pd.testing.assert_frame_equal(tree.frame, expected, check_dtype=False, check_exact=True)
     assert response.json() == client.post("/predict", json=FULL).json()
 
 
@@ -124,6 +124,46 @@ def test_incomplete_publication(service):
     client, reader, _ = service
     reader.clock = {"complete_before": api.CUTOFF}
     assert client.get("/health").status_code == client.post("/predict", json=FULL).status_code == 503
+
+
+def test_local_scenarios_change_one_field(service):
+    client, reader, tree = service
+    tree.predict = lambda x: (x.distance_km + 2*x.prep_minutes + 3*x.active_orders).to_numpy()
+    result = client.post("/predict?explain=true", json=FULL).json()
+    assert result["predicted_delivery_minutes"] == client.post("/predict", json=FULL).json()["predicted_delivery_minutes"]
+    assert [d["field"] for d in result["scenarios"]] == ["distance_km", "prep_minutes", "active_orders"]
+    assert [d["value"] for d in result["scenarios"]] == [4.1, 9, 0]
+    assert [d["change_minutes"] for d in result["scenarios"]] == pytest.approx([-1,-10,-3])
+    for changes in (dict(distance_km=100), dict(accepted_at="2025-06-01T00:00:00Z"),
+                    dict(distance_km=.44, active_orders=0, prep_minutes=4)):
+        assert client.post("/predict?explain=true", json={**FULL, **changes}).json()["scenarios"] == []
+
+
+@pytest.mark.parametrize("at", ["2025-01-03T18:29:59.999999Z", "2025-01-03T18:30:00Z",
+                                "2025-05-13T12:00:00+05:30", "2025-05-11T21:00:00+05:30"])
+def test_scalar_agrees_with_frozen_matrix(at):
+    rows = [dict(x, accepted_at=pd.Timestamp(at)) for x in
+            ({**FULL, **ZONE, **MERCHANT}, {**FULL, **ZONE, **MERCHANT, "traffic": None,
+             "rating": None, "active_orders": None, "vehicle": None, "usual_prep": None, "zone": 11})]
+    got = pd.DataFrame([api.encode(row) for row in rows], dtype=float)
+    pd.testing.assert_frame_equal(got, matrix(pd.DataFrame(rows)), check_dtype=False, check_exact=True)
+
+
+def test_size_limit_and_field_redaction(service):
+    client, reader, _ = service
+    for body in (b"x"*16385, iter([b" "*8192, b"x"*8193])):
+        assert client.post("/predict", content=body, headers={"content-type":"application/json"}).status_code == 413
+    bad = client.post("/predict", json=dict(FULL, confidential_field="private-value"))
+    assert bad.status_code == 422 and "confidential_field" not in bad.text and "private-value" not in bad.text
+    assert not reader.calls
+
+
+def test_nonfinite_output_fails_closed_then_recovers(service, monkeypatch):
+    client, _, tree = service
+    with monkeypatch.context() as patch:
+        patch.setattr(tree, "predict", lambda x: np.array([np.nan]))
+        assert client.post("/predict", json=FULL).status_code == 503
+    assert client.post("/predict", json=FULL).status_code == 200
 
 
 def test_review_page_uses_aggregate_evidence(service):

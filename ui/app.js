@@ -35,6 +35,8 @@ function clearResult(message) {
   el("status").textContent = message;
   el("delta").textContent = "";
   el("history").replaceChildren();
+  el("variations").replaceChildren();
+  el("sensitivity").hidden = true;
   el("until").textContent = "";
   el("notice").hidden = el("error").hidden = true;
   el("submit").disabled = false;
@@ -57,6 +59,7 @@ function rider() {
 }
 
 function loadExample(i) {
+  if (!examples) return;
   active = i;
   initial = null;
   for (const [key, value] of Object.entries(examples[i].quote)) {
@@ -112,6 +115,19 @@ function display(result, reset) {
   };
   el("notice").textContent = warnings.map(w => notes[w] || w).join(" ");
   el("notice").hidden = !warnings.length;
+  const fields = {
+    distance_km: v => "Trip shortened to " + v + " km",
+    prep_minutes: v => "Prep quote reduced to " + v + " min",
+    active_orders: v => "Rider workload reduced to " + v
+  };
+  for (const {field, value, change_minutes} of result.scenarios ?? []) {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = fields[field](value);
+    dd.textContent = Math.abs(change_minutes) < .005 ? "≈ 0 min" :
+        (change_minutes > 0 ? "+" : "") + change_minutes.toFixed(2) + " min";
+    el("variations").append(dt, dd);
+  }
+  el("sensitivity").hidden = !el("variations").childElementCount;
 }
 
 async function predict(reset) {
@@ -125,7 +141,7 @@ async function predict(reset) {
   }
   body.accepted_at += "+05:30";
   try {
-    const result = await api("/predict", {method:"POST", headers:{"Content-Type":"application/json"},
+    const result = await api("/predict?explain=true", {method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify(body)});
     if (current !== revision) return;
     display(result, reset);
@@ -224,4 +240,8 @@ async function start() {
   });
   loadExample(1);
 }
-start().catch(fail);
+start().catch(error => {
+  fail(error);
+  el("reset").disabled = el("submit").disabled = true;
+  el("error").textContent += " Reload the page after recovery.";
+});

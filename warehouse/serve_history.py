@@ -19,7 +19,12 @@ ZONE, MERCHANT = [(ROOT / f"live_{name}.sql").read_text() for name in ("zone", "
 
 def reset(conn):
     # Only objects owned by this runner. No CASCADE or changes to public.orders.
-    conn.execute("DROP MATERIALIZED VIEW IF EXISTS serving.orders")
+    legacy = conn.execute("SELECT to_regclass('serving.base') IS NULL").fetchone()[0]
+    if legacy:
+        conn.execute("DROP MATERIALIZED VIEW IF EXISTS serving.orders")
+    else:
+        conn.execute("DROP VIEW IF EXISTS serving.orders")
+        conn.execute("DROP MATERIALIZED VIEW serving.base")
     conn.execute("DROP TABLE IF EXISTS serving.feed, serving.clock")
     conn.execute("DROP SCHEMA IF EXISTS serving")
 
@@ -43,10 +48,9 @@ def install(conn):
             "SELECT 1 FROM serving.feed JOIN public.orders USING (order_id) LIMIT 1").fetchone():
         raise ValueError("Wrong count or key overlap")
     conn.execute("INSERT INTO serving.clock (complete_before) VALUES (%s)", (END,))
-    conn.execute("REFRESH MATERIALIZED VIEW serving.orders")
     if conn.execute("SELECT count(*) FROM serving.orders").fetchone()[0] != SIZE:
         raise RuntimeError("Incomplete projection")
-    conn.execute("ANALYZE serving.orders")
+    conn.execute("ANALYZE serving.base, serving.feed")
 
 
 def plans(conn, benchmark):
@@ -62,9 +66,14 @@ def plans(conn, benchmark):
     results = {}
     for phase in ("before", "after"):
         if phase == "after":
-            conn.execute("CREATE INDEX serving_zone ON serving.orders (zone, accepted_at)")
-            conn.execute("CREATE INDEX serving_merchant ON serving.orders (merchant_id, accepted_at)")
-            conn.execute("ANALYZE serving.orders")
+            for name in ("base", "feed"):
+                conn.execute(f"CREATE INDEX {name}_zone ON serving.{name} (zone, accepted_at)")
+                conn.execute(f"CREATE INDEX {name}_merchant ON serving.{name} (merchant_id, accepted_at)")
+            conn.execute("ANALYZE serving.base, serving.feed")
+            report["index_bytes"] = dict(conn.execute("""
+                SELECT indexname, pg_relation_size(('serving.' || indexname)::regclass)
+                FROM pg_indexes WHERE schemaname = 'serving' ORDER BY indexname
+            """).fetchall())
         if benchmark:
             report[phase] = {}
             for name, query in [("zone", ZONE), ("merchant", MERCHANT)]:
@@ -145,6 +154,32 @@ def check_refresh(conn):
     print("Append, idempotency, exclusive boundary, late row, duplicate and rollback passed")
 
 
+def concurrent_read(writer):
+    """After publication, exercise real lock contention without committing an arrival."""
+    from ingest import Batch, apply_batch
+
+    batch = Batch.model_validate_json(Path("review/batch.json").read_bytes())
+    with writer.transaction(force_rollback=True), psycopg.connect(
+            host="db", dbname="eta", user="postgres", connect_timeout=5, autocommit=True) as peer:
+        assert apply_batch(writer, batch) == "applied"
+        with peer.transaction():
+            peer.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            peer.execute("SET LOCAL ROLE eta_reader")
+            peer.execute("SET LOCAL statement_timeout = '1s'")
+            assert peer.execute("SELECT complete_before FROM serving.clock").fetchone()[0] == END
+            assert peer.execute("SELECT count(*) FROM serving.orders WHERE accepted_at >= %s",
+                                (END,)).fetchone()[0] == 0
+        try:
+            with peer.transaction():
+                peer.execute("SET LOCAL lock_timeout='200ms'")
+                peer.execute("SELECT complete_before FROM serving.clock FOR UPDATE")
+        except psycopg.errors.LockNotAvailable:
+            pass
+        else:
+            raise RuntimeError("Concurrent writer bypassed the watermark lock")
+    print("Reader saw consistent prior history during write, competing writer blocked, transaction rolled back")
+
+
 def publish(conn, benchmark):
     conn.execute("SET LOCAL TIME ZONE 'UTC'")
     install(conn)
@@ -154,9 +189,9 @@ def publish(conn, benchmark):
         check_refresh(conn)
         Path("/results/serving.json").write_text(json.dumps(report, indent=2) + "\n")
     conn.execute("SET LOCAL ROLE eta_reader")
-    conn.execute("LOCK TABLE serving.clock IN ACCESS SHARE MODE")
     if (conn.execute("SELECT complete_before FROM serving.clock").fetchone()[0] != END
             or conn.execute("SELECT has_table_privilege('serving.feed','SELECT') OR "
+                            "has_table_privilege('serving.base','SELECT') OR "
                             "has_table_privilege('serving.clock','UPDATE') OR "
                             "has_column_privilege('public.orders','delivery_minutes','SELECT')").fetchone()[0]
             or not conn.execute("SELECT 1 FROM serving.orders LIMIT 1").fetchone()):
@@ -170,3 +205,6 @@ if __name__ == "__main__":
             reset(db)
         else:
             publish(db, sys.argv[1] == "verify")
+            if sys.argv[1] == "verify":
+                db.commit()
+                concurrent_read(db)

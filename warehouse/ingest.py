@@ -43,10 +43,13 @@ class Batch(BaseModel):
 
 def apply_batch(conn, batch):
     fingerprint = hashlib.sha256(batch.model_dump_json().encode()).hexdigest()
-    # Serialize writers and make readers wait before they take a history snapshot.
+    # Serialize writers on the watermark. Plain repeatable-read SELECTs stay nonblocking.
     conn.execute("SET LOCAL lock_timeout='5s'")
-    conn.execute("LOCK TABLE serving.clock IN ACCESS EXCLUSIVE MODE")
-    previous, prior_hash = conn.execute("SELECT complete_before, last_batch FROM serving.clock").fetchone()
+    previous, prior_hash, ready = conn.execute(
+        "SELECT complete_before, last_batch, to_regclass('serving.base') IS NOT NULL "
+        "FROM serving.clock FOR UPDATE").fetchone()
+    if not ready:
+        raise ValueError("Legacy publication. Rebuild before appending.")
     if fingerprint == prior_hash:
         return "already applied"
     if batch.complete_before <= previous or min(e.accepted_at for e in batch.events) < previous:
@@ -58,7 +61,6 @@ def apply_batch(conn, batch):
     with conn.cursor().copy("COPY serving.feed FROM STDIN") as copy:
         for e in batch.events:
             copy.write_row((e.order_id, e.accepted_at, e.zone, e.merchant_id, e.prep_minutes, e.traffic))
-    conn.execute("REFRESH MATERIALIZED VIEW serving.orders")
     conn.execute("UPDATE serving.clock SET complete_before=%s, last_batch=%s",
                  (batch.complete_before, fingerprint))
     return "applied"
